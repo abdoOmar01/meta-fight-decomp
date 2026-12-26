@@ -6,11 +6,12 @@ countries and sold there as *Blaster Master*. This is the original, with its own
 
 | | |
 |---|---|
-| ![The tank between hills in front of mountains](docs/screenshots/forest.png) | ![A green cave with a barrel-shaped door](docs/screenshots/cave.png) |
-| ![An ice cave with frozen platforms](docs/screenshots/ice.png) | ![On foot on a path through water](docs/screenshots/courtyard.png) |
-| ![On foot between walls and blue pits](docs/screenshots/maze.png) | ![A fight with a giant crab](docs/screenshots/boss.png) |
+| ![The tank between hills in front of mountains](docs/screenshots/forest.png) | ![On foot between hedges, shooting at robots](docs/screenshots/garden.png) |
+| ![An ice cave with frozen platforms](docs/screenshots/ice.png) | ![On foot among blocks of ice](docs/screenshots/snow.png) |
+| ![The tank dives through a flooded cave](docs/screenshots/water.png) | ![The tank between red pipes](docs/screenshots/pipes.png) |
+| ![A green cave with a barrel-shaped door](docs/screenshots/cave.png) | ![A fight with a giant monster in its arena](docs/screenshots/boss.png) |
 
-**You need your own copy of the ROM.** There is no ROM and no game code in this repository, and the game cannot be
+**You need your own copy of the ROM.** There is no ROM and no game data in this repository, and the game cannot be
 built without it. A finished exe contains data from your ROM, so please don't share it.
 
 > **State of the project:** the game is playable, and all of its code is C that people can read (`src/`). Maps, graphics
@@ -127,8 +128,8 @@ an editor that places enemies (hold select, press up; B places one, A and a dire
 
 Found a room where the scenery looks wrong, or an enemy that behaves strangely? Please open an issue with a screenshot.
 
-The same runtime also drives the [MOTHER Decompilation](https://github.com/abdoOmar01/maternal-decomp), which is
-further along.
+The same runtime also drives the [MOTHER Decompilation](https://github.com/abdoOmar01/maternal-decomp), where maps, texts
+and music can be edited already, and the [Kirby's Adventure Decompilation](https://github.com/abdoOmar01/star-rod-decomp).
 
 ## Legal
 
