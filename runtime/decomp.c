@@ -139,6 +139,10 @@ static void collect(result_t *r) {
     mapper_state(r->mapper, 1);
 }
 
+/* what depends on the moment within the frame: it counts while the game waits */
+#define RANDOM 0x13
+static int is_clock(int a) { return a == RANDOM; }
+
 static int is_scratch(const entry_t *e, int a) {
     if (a < 0x100)
         for (size_t i = 0; i < sizeof e->scratch; i++)
@@ -158,7 +162,7 @@ static int compare(const entry_t *e, const result_t *o, const result_t *c) {
     int s = o->reg[7];
     for (int a = 0; a < (int)sizeof o->ram; a++) {
         if (a >= 0x100 && a <= 0x100 + s) continue;         /* dead stack */
-        if (o->ram[a] != c->ram[a] && !is_scratch(e, a) && !(e->ignored && e->ignored(o->ram, a))) DIFFER(" $%04X=%02X/%02X", a, o->ram[a], c->ram[a]);
+        if (o->ram[a] != c->ram[a] && !is_scratch(e, a) && !(e->ignored && e->ignored(o->ram, a)) && !(timed && is_clock(a))) DIFFER(" $%04X=%02X/%02X", a, o->ram[a], c->ram[a]);
     }
     size_t ppu_size = timed ? PPU_MEMORY : o->ppu_size;
     for (size_t i = 0; i < ppu_size; i++)

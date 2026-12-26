@@ -111,7 +111,7 @@ python tools/asm.py                                # does the disassembly still 
 | Part | State |
 |---|---|
 | Playable game, widescreen, 60 FPS, no flicker | done |
-| Readable C in place of the generated code | not started |
+| Readable C in place of the generated code | begun, see `tools/progress.py` |
 | Maps, graphics, texts and music as files that can be edited | not started |
 
 Found a room where the scenery looks wrong, or an enemy that behaves strangely? Please open an issue with a screenshot.

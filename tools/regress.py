@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rooms  # noqa: E402
 from rom import ROOT  # noqa: E402
 TESTS = os.path.join(ROOT, "tests")
+PLAY_FROM = 950         # frame in which --play begins, before the first `place` and `pokes`
 
 
 def verify_stats(stderr, total):
@@ -67,6 +68,8 @@ def print_stats(total):
 def run(exe, case, log, interp=False, coverage=None, mode="--original"):
     cmd = [exe, "--headless", "--frames", str(case["frames"]),
            "--replay", os.path.join(TESTS, case["replay"]), "--ramlog", log, "-v"]
+    if case.get("load"):
+        cmd += ["--load", case["load"]]
     if case.get("place"):       # area x y frame: go on there from a checkpoint
         cmd += rooms.warp(*map(int, case["place"].split())).split()
     for p in case.get("pokes", []):
@@ -123,9 +126,12 @@ def main():
     args.diff |= args.coverage
     if args.only:
         cases = [c for c in cases if c["name"] in args.only]
-    if args.play:
-        cases = [dict(c, args="--width 428 --smooth --log-shown") for c in cases if c.get("play", True)]
     pool = concurrent.futures.ThreadPoolExecutor(args.jobs)
+    if args.play:           # both begin at the same moment, or the frame counter would be in another phase
+        states = {c["replay"]: os.path.join(tmp, "%d.state" % i) for i, c in enumerate(cases)}
+        list(pool.map(lambda r: run(args.exe, {"replay": r, "frames": PLAY_FROM + 4, "args": "--save-at %d %s" % (PLAY_FROM, states[r])},
+                                    os.path.join(tmp, "x%d.log" % list(states).index(r))), states))
+        cases = [dict(c, load=states[c["replay"]], args="--width 428 --smooth --log-shown", pokes=c.get("pokes", []) + ["13=5A"]) for c in cases if c.get("play", True)]
     jobs, covs = [], []
     for case in cases:
         base = os.path.join(tmp, case["name"])

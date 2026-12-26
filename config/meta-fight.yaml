@@ -70,5 +70,51 @@ names:
   "7:F35C": map_table
 
 # RAM variables, address: name or [name, size]; 2 bytes are one number unless marked `bytes`.
-ram_names: {}
+ram_names:
+  "10": time                    # frames, also while the game is busy
+  "11": frame_count             # frames for which the game was ready
+  "12": nmi_state               # see system.c
+  "13": random
+  "14": area                    # 0-7 seen from above, 8-15 from the side
+  "15": brightness_step         # b7 busy, b6 direction, see fade.c
+  "18": queue_head              # start of the command that is being written
+  "19": queue_size
+  "1A": [queue_address, 2, bytes]
+  "1C": [camera_x, 2]           # in 1/256 blocks
+  "1E": [camera_y, 2]
+  "22": name_camera_x           # tile of the name tables in the top left corner
+  "23": name_camera_y
+  "3C": new_sprites_size        # bytes of new_sprites in use
+  "3D": sprites_end             # where the next ones go in the list
+  "3E": screen_x
+  "3F": screen_y
+  "44": attributes              # of the sprites that are drawn next
+  "45": tile
+  "58": [palette, 32]
+  "78": repeat_time
+  "7A": [source, 2]
+  "9B": factor_1
+  "9C": factor_2
+  "B6": fade_time
+  "BF": [vram_address, 2]
+  "C7": name_x                  # tile of the name tables where something is drawn
+  "C8": name_y
+  "C9": [drawn_x, 2]            # camera for which the name tables were drawn
+  "CB": [drawn_y, 2]
+  "D4": chr_sprites
+  "D5": chr_background
+  "DB": code_bank
+  "F1": scroll_page
+  "F3": [pressed_once, 2, bytes]
+  "F5": [pressed, 2, bytes]     # ...with everything held as well; repeated while held
+  "F7": [held, 2, bytes]
+  "FB": pad_strobe
+  "FC": scroll_y
+  "FD": scroll_x
+  "FE": ppumask
+  "FF": ppuctrl
+  "200": [oam, 256]
+  "300": [vram_queue, 256]
+  "400": [objects, 252]         # 18 of 14 bytes, see game.h
+  "600": [new_sprites, 256]
 data: []
