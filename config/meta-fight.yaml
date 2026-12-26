@@ -86,6 +86,10 @@ ram_names:
   "21": camera_pixel_y
   "22": name_camera_x           # tile of the name tables in the top left corner
   "23": name_camera_y
+  "24": drawn_column            # what is in the name tables, in tiles of the map
+  "25": drawn_row
+  "26": drawn_ring              # ...its first block in the ring
+  "39": drawn_side              # 0 top, 1 right, 2 bottom, 3 left
   "3A": ring_start              # see camera.c
   "3C": new_sprites_size        # bytes of new_sprites in use
   "3D": sprites_end             # where the next ones go in the list
@@ -106,8 +110,12 @@ ram_names:
   "7C": [shot_list, 18]         # see objects.c
   "8E": next_entry              # in the area's list of enemies
   "92": hover_fuel
+  "93": special_count           # see map.c
   "9B": factor_1
   "9C": factor_2
+  "AA": [special_attributes, 4]
+  "AE": [special_x, 4]
+  "B2": [special_y, 4]
   "B6": darkness               # 0-8, see game.c
   "BF": [vram_address, 2]
   "B7": next_action             # what the main loop does when the picture is dark
