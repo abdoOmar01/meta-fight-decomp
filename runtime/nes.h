@@ -42,10 +42,12 @@ extern uint64_t cycles;      /* CPU cycles since power on */
 extern uint64_t next_event;  /* cycles value at which sync() must run */
 
 /* ---- ROM / mapper (MMC1) ---- */
-#define PRG_BANKS 8
+#define PRG_BANKS 8                    /* of the original; tools/assets.py can add more, with data only */
 #define CHR_KB 128
 #define FIXED_BANK 7
-extern const uint8_t prg_rom[PRG_BANKS * 0x4000];
+extern const uint8_t prg_rom[];
+extern const int prg_banks;
+extern const uint8_t *const big_maps[16];       /* changed maps that the original format cannot hold: 128 x 128 blocks */
 extern const uint8_t chr_rom[CHR_KB * 0x400];
 extern uint8_t prg_bank;               /* mapped at $8000 */
 extern const uint8_t *bank_ptr;        /* prg_rom + prg_bank*0x4000 */

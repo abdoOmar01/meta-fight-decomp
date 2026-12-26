@@ -15,7 +15,7 @@ static void update(void) {
     static const uint8_t pages[4][4] = {{0, 0, 0, 0}, {1, 1, 1, 1}, {0, 1, 0, 1}, {0, 0, 1, 1}};
     memcpy(nt_page, pages[control & 3], 4);
     if ((control >> 2 & 3) != 3) fatal("MMC1 PRG mode %d is not supported (the game never uses it)", control >> 2 & 3);
-    prg_bank = regs[2] & (PRG_BANKS - 1);
+    prg_bank = regs[2] & (prg_banks - 1);
     bank_ptr = prg_rom + prg_bank * 0x4000;
     int lo = regs[0] & 31, hi = regs[1] & 31;
     if (!(control & 0x10)) { lo &= ~1; hi = lo | 1; }       /* 8 KB at once */

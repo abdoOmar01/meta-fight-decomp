@@ -97,8 +97,7 @@ def icon(picture):
 def main(args):
     if len(args) != 2:
         raise SystemExit(__doc__)
-    rom = Rom(args[1])
-    rom.check()
+    rom = Rom(args[1])          # checked by tools/assets.py, and maybe changed
     with open(args[0], "wb") as f:
         f.write(icon(tank(rom)))
 

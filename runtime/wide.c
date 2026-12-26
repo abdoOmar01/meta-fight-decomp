@@ -94,6 +94,10 @@ static void load_map(void) {
     map.walls = listed(code[16 + area]);
     map.kinds = part[1];
     map.tiles = part[2];
+    if (big_maps[area]) {
+        memcpy(map.block, big_maps[area], sizeof map.block);
+        return;
+    }
     for (int y = 0; y < 128; y++)
         for (int x = 0; x < 128; x++) {
             int n = part[5][(y >> 2) * 32 + (x >> 2)];

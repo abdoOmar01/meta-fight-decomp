@@ -23,6 +23,7 @@ static void open_map(void) {
 static u8 part_of(u16 table, u8 n, u8 x, u8 y, int bit) { return rd(table + n * 4 + (y >> bit & 1) * 2 + (x >> bit & 1)); }
 
 static u8 block_at(u8 x, u8 y) {
+    if (big_maps[area & 15]) return big_maps[area & 15][(y >> 1) * 128 + (x >> 1)];     /* from assets/ */
     u8 part = rd(map.parts + (y >> 3) * 32 + (x >> 3));
     return part_of(map.pairs, part_of(map.quads, part, x, y, 2), x, y, 1);
 }

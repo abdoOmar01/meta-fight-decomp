@@ -13,11 +13,16 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rom import FIXED_BANK, Rom  # noqa: E402
+from rom import DEFAULT_ROM, FIXED_BANK, Rom  # noqa: E402
 
 SIZE, SCREENS, SCREEN, OFFSET = 128, 8, 16, 2
 AREA_HEADERS, AREA_WALLS = 0xC93C, 0xC94C       # per area: bank << 4 | number in the bank's list
 CHR_BG, DOORS = 0xC627, 0xEAD0
+
+
+def map_rom():
+    """the ROM image whose maps count: with changes from assets/, if MAP_ROM names it"""
+    return Rom(os.environ.get("MAP_ROM", DEFAULT_ROM))
 
 
 def table(rom, code):
@@ -41,6 +46,8 @@ class Area:
     def block(self, x, y):
         """number of the block at x, y"""
         x, y = x & 127, y & 127
+        if self.number in self.rom.big:
+            return self.rom.big[self.number][y * SIZE + x]
         n = self.byte(self.parts + (y >> 2) * 32 + (x >> 2))
         n = self.byte(self.quads + 4 * n + (y >> 1 & 1) * 2 + (x >> 1 & 1))
         return self.byte(self.pairs + 4 * n + (y & 1) * 2 + (x & 1))
@@ -111,7 +118,7 @@ def screen_of(x, y):
 @functools.lru_cache(None)
 def used_rooms():
     """-> list of (area number, screens)"""
-    rom = Rom()
+    rom = map_rom()
     out, spots = [], {}
     for a, x, y in places(rom):
         spots.setdefault(a, set()).add(screen_of(x, y))
@@ -175,7 +182,7 @@ def picture(area):
 
 
 def main():
-    rom = Rom()
+    rom = map_rom()
     if len(sys.argv) > 2:
         picture(Area(rom, int(sys.argv[1]))).save(sys.argv[2])
         return

@@ -57,7 +57,7 @@ def spots(area, sx, sy):
 
 @functools.lru_cache(None)
 def area_of(number):
-    return rooms.Area(rooms.Rom(), number)
+    return rooms.Area(rooms.map_rom(), number)
 
 
 @functools.lru_cache(None)
@@ -65,7 +65,7 @@ def newborn(top):
     """types that set themselves up: the code that only draws them does nothing yet.
     Not those of the player, and of the place that leads to a boss."""
     bank, table, count = (3, 0x8006, 0x86) if top else (6, 0x8002, 0x91)
-    rom = rooms.Rom()
+    rom = rooms.map_rom()
     at, word = (lambda a: rom.byte(bank, a)), (lambda a: rom.word(bank, a))
     out = []
     player = {3, 4, 5, 0x5A, 0x84, 0x85, 0x86} if top else {*range(3, 0x13), *range(0x1B, 0x24)}

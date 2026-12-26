@@ -30,19 +30,26 @@ add_custom_command(
   COMMENT "Recompiling 6502 code from the ROM"
   VERBATIM)
 
+# the game's data: from assets/ if that exists, see tools/assets.py
+set(ASSETS "${CMAKE_SOURCE_DIR}/assets" CACHE PATH "Folder with the unpacked data of the game")
+file(GLOB_RECURSE ASSET_FILES CONFIGURE_DEPENDS ${ASSETS}/*.tmx ${ASSETS}/*.yaml ${ASSETS}/*.txt ${ASSETS}/graphics/*.png)
+set(ASSET_LIST "${CMAKE_BINARY_DIR}/asset_files.txt")     # changes when a file goes away
+file(CONFIGURE OUTPUT ${ASSET_LIST} CONTENT "${ASSETS};${ASSET_FILES}\n")
+file(GLOB ASSET_TOOLS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tools/editable/*.py)
 set(ROM_DATA "${CMAKE_BINARY_DIR}/rom_data.c")
+set(PACKED "${CMAKE_BINARY_DIR}/packed.nes")
 add_custom_command(
-  OUTPUT ${ROM_DATA}
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/rom.py ${ROM_DATA} ${ROM}
-  DEPENDS ${CMAKE_SOURCE_DIR}/tools/rom.py ${ROM}
+  OUTPUT ${ROM_DATA} ${PACKED}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/assets.py build ${ROM_DATA} ${PACKED} ${ROM} ${ASSETS}
+  DEPENDS ${ASSET_LIST} ${ASSET_FILES} ${ASSET_TOOLS} ${CMAKE_SOURCE_DIR}/tools/assets.py ${CMAKE_SOURCE_DIR}/tools/rom.py ${ROM}
   COMMENT "Packing the game's data"
   VERBATIM)
 
 # scenery behind the walls of the rooms
 add_custom_command(
   OUTPUT ${GEN}/scenery.c
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/scenery.py ${GEN}/scenery.c
-  DEPENDS ${CMAKE_SOURCE_DIR}/tools/scenery.py ${CMAKE_SOURCE_DIR}/tools/rooms.py ${ROM}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/scenery.py ${GEN}/scenery.c ${PACKED}
+  DEPENDS ${CMAKE_SOURCE_DIR}/tools/scenery.py ${CMAKE_SOURCE_DIR}/tools/rooms.py ${PACKED}
   VERBATIM)
 
 add_executable(meta-fight
@@ -61,8 +68,8 @@ if(WIN32)
   set(ICON "${CMAKE_BINARY_DIR}/meta-fight.ico")
   add_custom_command(
     OUTPUT ${ICON}
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/icon.py ${ICON} ${ROM}
-    DEPENDS ${CMAKE_SOURCE_DIR}/tools/icon.py ${CMAKE_SOURCE_DIR}/tools/rom.py ${CMAKE_SOURCE_DIR}/runtime/ppu.c ${ROM}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/icon.py ${ICON} ${PACKED}
+    DEPENDS ${CMAKE_SOURCE_DIR}/tools/icon.py ${CMAKE_SOURCE_DIR}/tools/rom.py ${CMAKE_SOURCE_DIR}/runtime/ppu.c ${PACKED}
     COMMENT "Drawing the icon"
     VERBATIM)
   target_sources(meta-fight PRIVATE runtime/meta-fight.rc)

@@ -1,6 +1,6 @@
 """Scenery behind the walls of the rooms, for wide pictures.
 
-  python tools/scenery.py OUT.c            tables for the game (run by the build)
+  python tools/scenery.py OUT.c [ROM]      tables for the game (run by the build)
   python tools/scenery.py --sheet DIR [AREA ...]     pictures of the areas' strips of scenery
 
 What the map has behind a wall belongs to another room, so columns of blocks are made
@@ -23,7 +23,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rooms  # noqa: E402
-from rom import ROOT, Rom  # noqa: E402
+from rom import ROOT  # noqa: E402
 
 COLUMNS = 12            # per side: (640 - 256) / 2 / 16
 SCREEN = rooms.SCREEN
@@ -234,7 +234,7 @@ def scatter(look, grid, sides, own, number):
 
 def strips(number):
     """-> [(right, column of the screens, rows of the screens, room)]"""
-    area, out = rooms.Area(Rom(), number), []
+    area, out = rooms.Area(rooms.map_rom(), number), []
     for a, room in rooms.used_rooms():
         if a != number:
             continue
@@ -254,7 +254,7 @@ def strips(number):
 
 @functools.lru_cache(None)
 def look_of(number):
-    area = rooms.Area(Rom(), number)
+    area = rooms.Area(rooms.map_rom(), number)
     look = Look(area)
     for a, room in rooms.used_rooms():
         if a == number:
@@ -305,7 +305,7 @@ def scenery(areas=range(16)):
 def draw(number, found, path):
     """a whole area; every screen with its scenery beside it"""
     from PIL import Image
-    area = rooms.Area(Rom(), number)
+    area = rooms.Area(rooms.map_rom(), number)
     colors = np.array(nes_colors(), np.uint8)[pixels_of(area) & 63]
     wide = (SCREEN + 2 * COLUMNS + 1) * 16
     im = Image.new("RGB", (8 * wide, 8 * (SCREEN + 1) * 16), (255, 0, 255))
@@ -337,6 +337,8 @@ def main():
         for a in areas:
             draw(a, found, os.path.join(sys.argv[2], "%02d.png" % a))
         return
+    if len(sys.argv) > 2:
+        os.environ["MAP_ROM"] = sys.argv[2]
     found = scenery()
     with open(sys.argv[1], "w", newline="\n") as f:
         f.write("/* made by tools/scenery.py */\n#include <stdint.h>\n#include <stddef.h>\n")

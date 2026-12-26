@@ -24,6 +24,7 @@ DEFAULT_ROM = find_rom()
 
 BANK_SIZE = 0x4000
 FIXED_BANK = 7
+BIG_MAP = 128 * 128             # blocks of an area
 
 
 class Rom:
@@ -36,11 +37,16 @@ class Rom:
         prg_size, chr_size = data[4] * 0x4000, data[5] * 0x2000
         self.mapper = (data[6] >> 4) | (data[7] & 0xF0)
         self.header = data[:16]
-        self.prg_banks = prg_size // BANK_SIZE
         self.replace(data[16:16 + prg_size], data[16 + prg_size:16 + prg_size + chr_size])
+        # behind that tools/assets.py puts maps that the original format cannot hold: number of the area, its blocks
+        more = data[16 + prg_size + chr_size:]
+        self.big = {more[i]: more[i + 1:i + 1 + BIG_MAP] for i in range(0, len(more), 1 + BIG_MAP)}
 
     def replace(self, prg, chr_):
-        self.prg, self.chr = bytes(prg[:self.prg_banks * BANK_SIZE]), bytes(chr_)
+        """prg: with more banks than before if tools/assets.py needs them"""
+        self.prg, self.chr = bytes(prg), bytes(chr_)
+        self.prg_banks = len(self.prg) // BANK_SIZE
+        self.header = self.header[:4] + bytes([self.prg_banks]) + self.header[5:]
         self.banks = [self.prg[i * BANK_SIZE:(i + 1) * BANK_SIZE] for i in range(self.prg_banks)]
 
     def check(self):
@@ -56,7 +62,7 @@ class Rom:
 
     def save(self, path):
         with open(path, "wb") as f:
-            f.write(self.header + self.prg + self.chr)
+            f.write(self.header + self.prg + self.chr + b"".join(bytes([n]) + d for n, d in sorted(self.big.items())))
 
     def byte(self, bank, addr):
         """Byte at a CPU address; `bank` is the one mapped at $8000."""
@@ -83,6 +89,10 @@ def emit_rom_c(rom, path):
     with open(path, "w") as f:
         f.write("/* generated from the user's ROM by tools/rom.py - do not commit */\n")
         f.write("#include <stdint.h>\n")
+        f.write("const int prg_banks = %d;\n" % rom.prg_banks)
+        for n, data in sorted(rom.big.items()):
+            f.write("static const uint8_t big_%d[] = {%s};\n" % (n, ",".join(map(str, data))))
+        f.write("const uint8_t *const big_maps[16] = {%s};\n" % ", ".join("big_%d" % n if n in rom.big else "0" for n in range(16)))
         for name, data in (("prg_rom", rom.prg), ("chr_rom", rom.chr)):
             f.write("const uint8_t %s[%d] = {\n" % (name, len(data)))
             for i in range(0, len(data), 32):

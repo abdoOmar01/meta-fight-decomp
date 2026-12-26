@@ -753,6 +753,9 @@ int main(int argc, char **argv) {
         else usage();
     }
 
+    for (int i = 0; i < 16; i++)
+        if (big_maps[i] && (force_interp || run_mode != RUN_C))
+            fprintf(stderr, "area%d_%s of assets/ is too varied for the original code: it only works with the C code\n", (i & 7) + 1, i < 8 ? "above" : "side");
     if (opt_replay && !load_replay(opt_replay)) { fprintf(stderr, "cannot open %s\n", opt_replay); return 1; }
     if (opt_record && !(record_f = fopen(opt_record, "w"))) { fprintf(stderr, "cannot open %s\n", opt_record); return 1; }
     if (opt_ramlog && !(ramlog_f = fopen(opt_ramlog, "w"))) { fprintf(stderr, "cannot open %s\n", opt_ramlog); return 1; }
