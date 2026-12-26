@@ -34,9 +34,10 @@ ALSO(f_6_9C4C)
 enum { ITEM_TILES = 0x9CFD, ITEM_COLOURS = 0x9D06, ITEM_VARIABLES = 0x9D0F, ITEM_VALUES = 0x9D23, MOST_AMMUNITION = 99 };
 #define IN_WALL (blocks[self.block] & 0x80)
 
-static void take_item(void) {
-    source = word(word(ITEM_VARIABLES) + self.state * 2);
-    int sum = rd(source) + rd(ITEM_VALUES + self.state);
+/* variables: address of a list of addresses; values: how much each kind adds */
+void take_item(u16 variables, u16 values) {
+    source = word(word(variables) + self.state * 2);
+    int sum = rd(source) + rd(values + self.state);
     wr(source, sum > 0xFF ? 0xFF : sum);
     for (int i = 0; i < 3; i++)
         if (ammunition[i] > MOST_AMMUNITION) ammunition[i] = MOST_AMMUNITION;
@@ -49,7 +50,7 @@ static void show_item(void) {
     if (!visible(16, 16)) {
         wait_outside();
     } else if (touches_player(0)) {
-        take_item();
+        take_item(ITEM_VARIABLES, ITEM_VALUES);
     } else if (self.timer >= 32 || !(time & 1)) {
         tile = rd(ITEM_TILES + self.state);
         u8 colours = rd(ITEM_COLOURS + self.state);

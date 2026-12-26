@@ -157,16 +157,7 @@ ALSO(f_6_A12E, f_6_A150)
 /* ---- shots ---- */
 /* aimed at the player */
 OBJECT(f_6_9FCB) {}
-OBJECT(f_6_9FCE) {
-    self.type++;
-    find_on_screen();
-    ram[0] = screen_x;
-    ram[1] = screen_y;
-    ram[2] = shot_list[0];
-    ram[3] = shot_list[1];
-    hook_aim();
-    aim(ram[0], ram[1], ram[2], ram[3]);
-}
+OBJECT(f_6_9FCE) { self.type++; aim_at_player(); }
 
 static void show_aimed_shot(void) {
     if (!visible(8, 8)) {

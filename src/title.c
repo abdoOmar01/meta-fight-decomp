@@ -35,7 +35,7 @@ enum { BOSS_SCREENS = 0xC677, LAST_BOSS_SCREEN = 10 };
 ENTRY(f_7_C64F) {
     empty_screen();
     start_of_names();
-    int last = (area & 7) == 7 && final_boss_form & 0x80;
+    int last = (area & 7) == 7 && bosses_beaten & 0x80;
     unpack_screen(last ? LAST_BOSS_SCREEN : rd(BOSS_SCREENS + (area & 7)));
 }
 

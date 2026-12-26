@@ -155,7 +155,7 @@ void change_block(u8 attr) {
     rA = attr;
     hook_block_changes();
     blocks[self.block] = rA;
-    call_6502(0xF0AE);
+    locate_object();
     name_x &= 0xFE;
     name_y &= 0xFE;
     draw_tiles();
@@ -179,13 +179,14 @@ static void answer(int yes) { rA = yes ? 0 : 0xFF; NZ(rA); }
 
 int is_door(u8 attr) { return PASSABLE(attr) && attr & 0x08; }
 int is_door_below(u8 attr) { return PASSABLE(attr) && (attr & 0x0C) == 0x08; }
+int is_cover(u8 attr) { return PASSABLE(attr) && (attr & 0x3C) == 0x04; }
 int is_ladder(u8 attr) { return PASSABLE(attr) && attr & 0x20; }
 
 
 ENTRY(f_7_D112, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(is_door(rA)); }
 ENTRY(f_7_D120, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(is_door_below(rA)); }
 ENTRY(f_7_D15D, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(is_ladder(rA)); }
-ENTRY(f_7_C072, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(PASSABLE(rA) && (rA & 0x3C) == 0x04); }
+ENTRY(f_7_C072, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(is_cover(rA)); }
 ENTRY(f_7_C06C, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(!PASSABLE(rA)); }
 ENTRY(f_7_C078, .keeps = A | X | Y | ZERO | NEGATIVE) { answer((rA & 0x14) == 0x14); }
 

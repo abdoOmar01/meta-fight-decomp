@@ -63,6 +63,9 @@ enum {
     FIRST_ENEMY_TYPE = 0x54, TYPE_HATCHED = 0x63,
 };
 
+/* the pilot seen from above */
+enum { TYPE_PLAYER = 3 };
+
 /* where the player has left the tank */
 #define parked_x (*(u16_t *)&parked_tank[0])
 #define parked_y (*(u16_t *)&parked_tank[2])
@@ -94,11 +97,15 @@ void restore_checkpoint(void);
 enum { GO_THROUGH_DOOR = 1, GO_ON_AFTER_DEATH, GO_TO_EDITOR, GO_TO_WEAPONS, GO_TO_BOSS, GO_TO_ENDING, GO_TO_BOSS_PLACE };   /* next_action */
 void leave_with(u8 what);               /* the picture becomes dark, then this comes */
 #define BLACK 0x0F
-enum { BRIGHTER = 0x80, DARKER = 0x40, PAUSED = 0x01 };         /* brightness_step */
+enum { BRIGHTER = 0x80, DARKER = 0x40, TAKES_REWARD = 0x02, PAUSED = 0x01 };     /* brightness_step */
 void fade_in(void);
 void fade_out(void);
 void fade(void);                        /* one step per frame */
 void darken(u8 colour);                 /* by tile */
+void darken_three(u8 first);
+void flash_background(void);
+void restore_background(void);
+void black_background(void);
 
 /* ---- title.c, ending.c, editor.c ---- */
 void load_colours(u16 at, int count);   /* -> full_palette */
@@ -131,6 +138,13 @@ int hit_by_shot(u8 mark);               /* ...and this object loses energy */
 int touches_player(u8 power);
 void colour_when_hit(void);
 void aim(u8 from_x, u8 from_y, u8 to_x, u8 to_y);       /* -> speed */
+void aim_at_player(void);
+void aim_in_blocks(void);               /* ...roughly */
+u8 quarter_of_player(void);
+u8 blocks_to_player(void);              /* the longer way */
+u8 sine_32(u8 angle);                   /* tables: -32..32 and so on */
+u8 sine_80(u8 angle);
+u8 sine_112(u8 angle);
 u8 quarter(u8 dx, u8 dy);               /* in which direction is that? */
 void forget_enemies(void);              /* those that were killed can come back */
 void read_direction(void);              /* pad_direction */
@@ -149,6 +163,7 @@ void clear_block(void);                 /* if it is solid */
 int is_door(u8 attr);
 int is_door_below(u8 attr);
 int is_ladder(u8 attr);
+int is_cover(u8 attr);                  /* a roof, seen from above */
 int in_water(u8 attr);                  /* deadly water takes all energy */
 void follow_camera(void);
 int glide(void);                        /* -> it is still moving */
@@ -161,11 +176,14 @@ void move_y(void);
 void move_x_twice(void);
 void move_y_twice(void);
 void slow_down(void);
+int stop_large_x(u8 width, u8 height);  /* half of its size in quarters of a block */
+int stop_large_y(u8 width, u8 height);
 static inline void set_reach(u8 x, u8 y) { reach_x = x; reach_y = y; }
 
 /* ---- motion.c ---- */
 enum { WALL_X = 0x80, WALL_Y = 0x40 };  /* walls_hit */
 void move(void);                        /* -> walls_hit */
+void move_twice(void);
 int fall(u8 weight);
 int lands(void);                        /* falls -> it lies on the ground now */
 void move_and_bounce(void);
@@ -177,8 +195,11 @@ void face(u8 attr);                     /* attributes for where it goes */
 int copy_object(void);                  /* -> its offset or -1 */
 int shoot(void);                        /* an object of new_type -> there was room */
 int shoot_sometimes(void);
+u8 half_pixels_x(void);                 /* to the player, in 2 pixels */
+u8 half_pixels_y(void);
 
 /* ---- pilot.c, tank.c, weapons.c ---- */
+void wait_for_picture(void);            /* an enemy outside */
 void align_camera(void);
 int leave_tank(void);
 u8 on_ice(void);
@@ -187,6 +208,12 @@ void fire(void);
 void small_explosion(void);
 void big_explosion(void);
 void loud_explosion(void);
+void take_item(u16 variables, u16 values);
+
+/* ---- top_player.c ---- */
+void draw_roof(void);                   /* where one hides the object */
+void blast(void);
+void small_blast(void);
 
 /* ---- side_common.c ---- */
 void begin_enemy(u8 kind);
@@ -221,6 +248,7 @@ u8 to_bcd(u8 n);
 /* ---- vram.c ---- */
 void locate_name(void);                 /* name_x, name_y -> vram_address */
 void locate_attribute(void);
+void locate_object(void);               /* -> name_x, name_y */
 enum { QUEUE_ROW = 0, QUEUE_ATTRIBUTES = 0x40, QUEUE_COLUMN = 0x80 };
 void queue_begin(u8 kind);
 void queue_byte(u8 value);
@@ -244,6 +272,7 @@ void draw_shape_of(u8 number);          /* ...in the table at source */
 void draw_text(void);
 void draw_hex(u8 n);
 int visible(u8 width, u8 height);       /* -> find_on_screen for an object of this size */
+void place_from_screen(void);           /* the reverse */
 int find_on_screen(void);               /* -> it is visible */
 
 /* ---- system.c ---- */

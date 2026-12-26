@@ -45,7 +45,7 @@ void move(void) {
     if (stop_y()) walls_hit |= WALL_Y;
 }
 
-static void move_twice(void) {
+void move_twice(void) {
     walls_hit = 0;
     move_x_twice();
     if (stop_x()) walls_hit = WALL_X;
@@ -148,9 +148,13 @@ ENTRY(f_7_EDBA, .keeps = A | X | Y) { do rA >>= 1; while (--rX); }
 ENTRY(f_7_EDC4, .keeps = A | X | Y) { do rA = (s8)rA >> 1; while (--rX); }
 
 /* distance to the player in 2 pixels */
-ENTRY(f_7_C1EF, .keeps = A | X | Y) {
+u8 half_pixels_x(void) {
     rA = (u16)(player.x - self.x) >> 5;
     hook_distance_2();
-    rX = rA;
+    return rA;
 }
-ENTRY(f_7_C1F2, .keeps = A | X | Y) { rA = rX = (u16)(player.y - self.y) >> 5; }
+
+u8 half_pixels_y(void) { return (u16)(player.y - self.y) >> 5; }
+
+ENTRY(f_7_C1EF, .keeps = A | X | Y) { rA = rX = half_pixels_x(); }
+ENTRY(f_7_C1F2, .keeps = A | X | Y) { rA = rX = half_pixels_y(); }

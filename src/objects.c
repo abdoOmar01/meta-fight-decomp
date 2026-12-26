@@ -306,7 +306,19 @@ void aim(u8 from_x, u8 from_y, u8 to_x, u8 to_y) {
 #define AIM_TEMPS 0x100, 0x01, 0x04, 0x05
 ENTRY(f_7_CF07, .scratch = {AIM_TEMPS}) { aim(ram[0], ram[1], ram[2], ram[3]); }
 
-ENTRY(f_7_C039, .scratch = {AIM_TEMPS, 0x02, 0x03}) { aim(COLUMN(self.x), COLUMN(self.y), COLUMN(player.x), COLUMN(player.y)); }
+/* only as exact as whole blocks */
+void aim_in_blocks(void) { aim(COLUMN(self.x), COLUMN(self.y), COLUMN(player.x), COLUMN(player.y)); }
+ENTRY(f_7_C039, .scratch = {AIM_TEMPS, 0x02, 0x03}) { aim_in_blocks(); }
+
+void aim_at_player(void) {
+    find_on_screen();
+    ram[0] = screen_x;
+    ram[1] = screen_y;
+    ram[2] = shots[0].x;
+    ram[3] = shots[0].y;
+    hook_aim();
+    aim(ram[0], ram[1], ram[2], ram[3]);
+}
 
 /* in which quarter around the object is the player? */
 u8 quarter(u8 dx, u8 dy) {
@@ -315,18 +327,19 @@ u8 quarter(u8 dx, u8 dy) {
 }
 
 ENTRY(f_7_D03B, .keeps = A | X | Y, .scratch = {0x02}) { rA = rX = quarter(ram[0], ram[1]); }
-ENTRY(f_7_C0BA, .keeps = A | X | Y, .scratch = {0x100, 0x01, 0x02}) {
-    rA = rX = quarter(COLUMN(player.x) - COLUMN(self.x), COLUMN(player.y) - COLUMN(self.y));
-}
+u8 quarter_of_player(void) { return quarter(COLUMN(player.x) - COLUMN(self.x), COLUMN(player.y) - COLUMN(self.y)); }
+ENTRY(f_7_C0BA, .keeps = A | X | Y, .scratch = {0x100, 0x01, 0x02}) { rA = rX = quarter_of_player(); }
 
 /* distance to the player in blocks, the longer way */
 static u8 blocks_between(u16 a, u16 b) { u8 d = COLUMN(a) - COLUMN(b); return d & 0x80 ? -d : d; }
 
-ENTRY(f_7_C0FC, .keeps = A | X | Y) {
+u8 blocks_to_player(void) {
     tile = blocks_between(player.x, self.x);
-    rA = blocks_between(player.y, self.y);
-    if (rA < tile) rA = tile;
+    u8 dy = blocks_between(player.y, self.y);
+    return dy < tile ? tile : dy;
 }
+
+ENTRY(f_7_C0FC, .keeps = A | X | Y) { rA = blocks_to_player(); }
 
 /* the direction that is pressed, 0-7 */
 #define PAD_DIRECTIONS 0xD102
@@ -334,19 +347,23 @@ void read_direction(void) { pad_direction = rd(PAD_DIRECTIONS + (held[0] & 15));
 ENTRY(f_7_D0F7, .keeps = X | Y) { read_direction(); rX = held[0] & 15; }
 
 /* three sines of other strengths; X = the angle within a quarter */
-static void scaled_sine(u16 table, u8 angle) {
-    rY = angle;
-    rX = angle & 0x7F;
-    if (rX >= 0x40) rX = 0x80 - rX;
-    rA = rd(table + rX);
-    if (angle & 0x80) rA = -rA;
-    NZ(rA);
+static u8 scaled_sine(u16 table, u8 angle) {
+    u8 a = angle & 0x7F, v = rd(table + (a >= 0x40 ? 0x80 - a : a));
+    return angle & 0x80 ? -v : v;
 }
 enum { SINES_32 = 0xCE08, SINES_112 = 0xCE67, SINES_80 = 0xCEC6 };
 
-ENTRY(f_7_CDED, .keeps = A | X | Y | ZERO | NEGATIVE) { scaled_sine(SINES_32, rA); }
-ENTRY(f_7_CE4C, .keeps = A | X | Y | ZERO | NEGATIVE) { scaled_sine(SINES_112, rA); }
-ENTRY(f_7_CEAB, .keeps = A | X | Y | ZERO | NEGATIVE) { scaled_sine(SINES_80, rA); }
-ENTRY(f_7_C096, .keeps = A | X | Y | ZERO | NEGATIVE) { scaled_sine(SINES_32, rA + 0x40); }
-ENTRY(f_7_C09C, .keeps = A | X | Y | ZERO | NEGATIVE) { scaled_sine(SINES_112, rA + 0x40); }
-ENTRY(f_7_C099, .keeps = A | X | Y | ZERO | NEGATIVE) { scaled_sine(SINES_80, rA + 0x40); }
+u8 sine_32(u8 angle) { return scaled_sine(SINES_32, angle); }
+u8 sine_112(u8 angle) { return scaled_sine(SINES_112, angle); }
+u8 sine_80(u8 angle) { return scaled_sine(SINES_80, angle); }
+
+static void result_sine(u8 value) {
+    rA = value;
+    NZ(rA);
+}
+ENTRY(f_7_CDED, .keeps = A | ZERO | NEGATIVE) { result_sine(sine_32(rA)); }
+ENTRY(f_7_CE4C, .keeps = A | ZERO | NEGATIVE) { result_sine(sine_112(rA)); }
+ENTRY(f_7_CEAB, .keeps = A | ZERO | NEGATIVE) { result_sine(sine_80(rA)); }
+ENTRY(f_7_C096, .keeps = A | ZERO | NEGATIVE) { result_sine(sine_32(rA + 0x40)); }
+ENTRY(f_7_C09C, .keeps = A | ZERO | NEGATIVE) { result_sine(sine_112(rA + 0x40)); }
+ENTRY(f_7_C099, .keeps = A | ZERO | NEGATIVE) { result_sine(sine_80(rA + 0x40)); }

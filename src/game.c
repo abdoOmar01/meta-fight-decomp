@@ -102,18 +102,23 @@ ENTRY(f_7_C566, .scratch = {0x45}) {
 }
 
 /* flashes in all colours */
-ENTRY(f_7_C054, .keeps = X | Y) {
+void flash_background(void) {
     u8 t = time * 4;
     for (int i = 15; i >= 0; i--) palette[i] = full_palette[i] ^ (t = (t + 0x10) & 0x30);
-    rX = 0xFF;
 }
-ENTRY(f_7_C051, .keeps = X | Y) { memcpy(palette, full_palette, 16); rX = 0xFF; }
-ENTRY(f_7_C0C9, .keeps = X | Y) { for (int i = 0; i < 16; i++) palette[i] = full_palette[i] = BLACK; rX = 0xFF; }
+
+void restore_background(void) { memcpy(palette, full_palette, 16); }
+void black_background(void) { for (int i = 0; i < 16; i++) palette[i] = full_palette[i] = BLACK; }
+
+ENTRY(f_7_C054, .keeps = X | Y) { flash_background(); rX = 0xFF; }
+ENTRY(f_7_C051, .keeps = X | Y) { restore_background(); rX = 0xFF; }
+ENTRY(f_7_C0C9, .keeps = X | Y) { black_background(); rX = 0xFF; }
 
 /* tile = how much darker colour X becomes */
 void darken(u8 i) { if (full_palette[i] != BLACK) palette[i] = full_palette[i] >= tile ? full_palette[i] - tile : BLACK; }
 ENTRY(f_7_CD7D, .keeps = X | Y) { darken(rX); }
-ENTRY(f_7_C0A2, .keeps = X | Y) { for (int i = 1; i <= 3; i++) darken(rX + i); }
+void darken_three(u8 i) { for (int n = 1; n <= 3; n++) darken(i + n); }      /* all but the first of a palette */
+ENTRY(f_7_C0A2, .keeps = X | Y) { darken_three(rX); }
 
 /* the picture becomes dark, then the main loop goes on with this */
 void leave_with(u8 what) { next_action = what; brightness_step |= DARKER; }

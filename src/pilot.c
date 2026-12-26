@@ -15,7 +15,7 @@ enum { STANDS, IN_AIR, CROUCHES, CLIMBS, SWIMS };
 #define FAR_AWAY(a, b) (((((a) >> 8) - ((b) >> 8) + 8) & 0x7F) >= 0x20)
 
 OBJECT(f_6_8124) {}
-OBJECT(f_6_8127) {
+void wait_for_picture(void) {
     if (visible(32, 32)) {
         self.type = waiting_type[object_slot];
         return;
@@ -24,6 +24,8 @@ OBJECT(f_6_8127) {
     hook_keep_waiting();
     if (fC || FAR_AWAY(self.y, camera_y)) let_go();
 }
+
+OBJECT(f_6_8127) { wait_for_picture(); }
 ALSO(f_6_815B)
 
 /* ---- the picture ---- */

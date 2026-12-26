@@ -106,7 +106,7 @@ ENTRY(f_7_C111, .keeps = A | ZERO) {
 }
 
 /* ---- walls, for objects of any size ---- */
-/* X, Y = half of its size in quarters of a block. Looks only where the object goes. */
+/* Width and height = half of its size in quarters of a block. Looks only where the object goes. */
 static int solid_between(u16 from_x, u16 from_y, u16 to_x, u16 to_y) {
     Object old = self;
     self.x = from_x;
@@ -125,8 +125,8 @@ static int solid_between(u16 from_x, u16 from_y, u16 to_x, u16 to_y) {
 static u16 far_edge(u16 at) { return at & 0xFF ? at : at - 0x100; }
 
 #define SIZE_TEMPS 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F
-ENTRY(f_7_C00C, .keeps = A | ZERO, .scratch = {SIZE_TEMPS}) {
-    u16 w = rX << 6, h = rY << 6, top = self.y - h, bottom = far_edge(self.y + h);
+int stop_large_x(u8 width, u8 height) {
+    u16 w = width << 6, h = height << 6, top = self.y - h, bottom = far_edge(self.y + h);
     int hit = 0;
     if (self.speed_x & 0x80) {
         u16 left = self.x - w;
@@ -138,11 +138,11 @@ ENTRY(f_7_C00C, .keeps = A | ZERO, .scratch = {SIZE_TEMPS}) {
         u16 right = far_edge(self.x + w);
         if ((hit = solid_between(right, top, right, bottom))) self.x = (self.x & 0xFF00) | (-w & 0xFF);
     }
-    stopped(hit, 0xFF);
+    return hit;
 }
 
-ENTRY(f_7_C012, .keeps = A | ZERO, .scratch = {SIZE_TEMPS}) {
-    u16 w = rX << 6, h = rY << 6, left = self.x - w, right = far_edge(self.x + w);
+int stop_large_y(u8 width, u8 height) {
+    u16 w = width << 6, h = height << 6, left = self.x - w, right = far_edge(self.x + w);
     int hit = 0;
     if (self.speed_y & 0x80) {
         u16 top = self.y - h;
@@ -154,7 +154,10 @@ ENTRY(f_7_C012, .keeps = A | ZERO, .scratch = {SIZE_TEMPS}) {
         u16 bottom = far_edge(self.y + h);
         if ((hit = solid_between(left, bottom, right, bottom))) self.y = (self.y & 0xFF00) | (-h & 0xFF);
     }
-    stopped(hit, 0xFF);
+    return hit;
 }
+
+ENTRY(f_7_C00C, .keeps = A | ZERO, .scratch = {SIZE_TEMPS}) { stopped(stop_large_x(rX, rY), 0xFF); }
+ENTRY(f_7_C012, .keeps = A | ZERO, .scratch = {SIZE_TEMPS}) { stopped(stop_large_y(rX, rY), 0xFF); }
 ALSO(f_7_D356, f_7_D366, f_7_D369, f_7_D396, f_7_D3C0, f_7_D3EA, f_7_D414, f_7_D421, f_7_D44E, f_7_D47F, f_7_D484, f_7_D492)
 ALSO(f_7_D4A6, f_7_D4B4, f_7_D4C8, f_7_D4D3)

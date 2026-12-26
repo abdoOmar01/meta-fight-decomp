@@ -168,10 +168,12 @@ ENTRY(f_7_F7F9, .keeps = A | X | Y | ZERO | NEGATIVE, .scratch = {0x100}) {
 ALSO(f_7_F8A5)
 
 /* the reverse: the object goes to a place on the screen */
-ENTRY(f_7_C11A) {
+void place_from_screen(void) {
     self.x = camera_x + (u8)(screen_x + 4) * 16;
     self.y = camera_y + (u8)(screen_y + half_height()) * 16;
 }
+
+ENTRY(f_7_C11A) { place_from_screen(); }
 ALSO(f_7_F8C2)
 
 /* ---- text ---- */

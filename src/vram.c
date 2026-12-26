@@ -31,11 +31,13 @@ ENTRY(f_7_F0A0, .keeps = A | X | Y) { rA = wrap_row(rA, fN); }
 /* name_x, name_y = tile of the current object */
 static u8 half_blocks(u16 at) { return at >> 7; }
 
-ENTRY(f_7_F0AE, .keeps = X | Y) {
+void locate_object(void) {
     name_x = half_blocks(self.x) - half_blocks(drawn_x) + name_camera_x;
     u8 row = half_blocks(self.y) - half_blocks(drawn_y + 0x40) + name_camera_y;
     name_y = wrap_row(row, row >> 7);
 }
+
+ENTRY(f_7_F0AE, .keeps = X | Y) { locate_object(); }
 
 /* ---- writing the queue ---- */
 void queue_begin(u8 kind) {

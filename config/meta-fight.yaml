@@ -125,6 +125,7 @@ ram_names:
   "9E": new_speed
   "A0": new_type
   "A1": [enemy_values, 2]       # see side_common.c
+  "A3": [above_values, 2]       # see top_enemies.c
   "A5": new_object              # its offset in objects
   "A6": [guard_values, 2]       # see side_enemies.c
   "AA": [special_attributes, 4]
@@ -133,6 +134,7 @@ ram_names:
   "B6": darkness               # 0-8, see game.c
   "B9": gun_level
   "BA": weapon                  # chosen in the menu
+  "BB": gun_strength            # 0-7, that of the shots in the picture
   "BC": shot_x                  # where shots begin, from the middle of the tank
   "BD": shot_y
   "BE": shot_way                # 0 up, 1 right, 2 down, 3 left
@@ -182,13 +184,15 @@ ram_names:
   "3F7": [saved_y, 2]
   "3F9": saved_area
   "3FA": saved_kind
-  "3FB": final_boss_form        # b7: the last boss has changed
+  "3FB": bosses_beaten          # a bit for each area; 7: the last boss has changed
+  "3FD": boss_dies              # see bosses.c
   "3FE": open_locks
   "3FF": tank_health            # while the player is outside
   "3FC": equipment              # see game.h
   "500": [blocks, 256]          # attributes of those around the picture, see camera.c
   "600": [new_sprites, 80]
   "650": [full_palette, 32]     # colours at full brightness
+  "670": [boss_work, 128]
   "6F0": [ammunition, 3]
   # nine tracks of the sound driver, see sound.c
   "700": [track_flags, 9]
