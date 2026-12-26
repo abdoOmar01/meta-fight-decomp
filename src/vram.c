@@ -137,7 +137,7 @@ ENTRY(f_7_F1A7, .keeps = Y) {
 }
 
 #define DIGITS 0xF6             /* tile of the 0 */
-ENTRY(f_7_F1BF, .keeps = Y, .scratch = {0x00, 0x01}) {
+ENTRY(f_7_F1BF, .keeps = Y, .scratch = {0x100, 0x01}) {
     u8 n = to_bcd(rA);
     locate_name();
     queue_begin(QUEUE_ROW);

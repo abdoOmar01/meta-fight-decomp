@@ -319,9 +319,9 @@ def show(bits):
 def expand(text):
     """replace the lists of variables that src/ keeps in #defines"""
     header = open(os.path.join(ROOT, "src", "game.h"), encoding="utf-8").read()
-    lists = dict(re.findall(r"^#define (\w+_TEMPS) (.*)$", (header + "\n" + text).replace("\\\n", " "), re.M))
+    lists = dict(re.findall(r"^#define (\w*TEMPS) (.*)$", (header + "\n" + text).replace("\\\n", " "), re.M))
     for _ in range(2):          # lists can contain lists
-        text = re.sub(r"(?<!#define )\b\w+_TEMPS\b", lambda m: lists.get(m.group(0), m.group(0)), text)
+        text = re.sub(r"(?<!#define )\b\w*TEMPS\b", lambda m: lists.get(m.group(0), m.group(0)), text)
     return text
 
 
@@ -334,7 +334,7 @@ def entries():
             scratch = re.search(r"\.scratch\s*=\s*\{([^}]*)\}", head)
             yield (os.path.basename(p), (int(m.group(1)), int(m.group(2), 16)),
                    {k.strip() for k in keeps.group(1).split("|")} if keeps else set(),
-                   [int(x, 16) for x in re.findall(r"0x([0-9A-F]+)", scratch.group(1))] if scratch else [],
+                   [int(x, 16) & 0xFF for x in re.findall(r"0x([0-9A-F]+)", scratch.group(1))] if scratch else [],
                    ".interrupt" in head,
                    "callers checked:" in text[:m.start()].rsplit("\n\n", 1)[-1].rsplit("}", 1)[-1])
 

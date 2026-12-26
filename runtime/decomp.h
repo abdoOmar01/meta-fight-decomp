@@ -21,7 +21,7 @@ typedef struct {
     int endless;            /* never returns: not compared as a whole */
     int pointless;          /* only takes time: leave it out of trial runs too */
     int (*ignored)(const uint8_t *memory, int a);   /* this address may differ */
-    uint8_t scratch[80];    /* zero page temporaries that callers do not read back */
+    uint16_t scratch[80];   /* zero page temporaries that callers do not read back; 0x100 = $00 */
 } entry_t;
 
 #define ENTRY(fn, ...)                                                        \

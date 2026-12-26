@@ -82,28 +82,49 @@ ram_names:
   "1A": [queue_address, 2, bytes]
   "1C": [camera_x, 2]           # in 1/256 blocks
   "1E": [camera_y, 2]
+  "20": camera_pixel_x          # camera in pixels, 8 bits
+  "21": camera_pixel_y
   "22": name_camera_x           # tile of the name tables in the top left corner
   "23": name_camera_y
+  "3A": ring_start              # see camera.c
   "3C": new_sprites_size        # bytes of new_sprites in use
   "3D": sprites_end             # where the next ones go in the list
   "3E": screen_x
   "3F": screen_y
+  "40": object_width            # in pixels, for find_on_screen
+  "41": object_height
+  "42": reach_x                 # see move.c
+  "43": reach_y
   "44": attributes              # of the sprites that are drawn next
   "45": tile
+  "56": object_offset           # of the current object in objects, in bytes
+  "57": object_slot             # 0-17
   "58": [palette, 32]
   "78": repeat_time
+  "79": pad_direction
   "7A": [source, 2]
+  "7C": [shot_list, 18]         # see objects.c
+  "8E": next_entry              # in the area's list of enemies
+  "92": hover_fuel
   "9B": factor_1
   "9C": factor_2
-  "B6": fade_time
+  "B6": darkness               # 0-8, see game.c
   "BF": [vram_address, 2]
+  "B7": next_action             # what the main loop does when the picture is dark
+  "C1": player_kind             # not 0: in the tank
+  "C3": gun_power               # on foot, seen from above
+  "C5": game_mode               # see game.h
+  "C6": killed_count
   "C7": name_x                  # tile of the name tables where something is drawn
   "C8": name_y
   "C9": [drawn_x, 2]            # camera for which the name tables were drawn
   "CB": [drawn_y, 2]
+  "D3": object_bank             # 6 side view, 3 seen from above
   "D4": chr_sprites
   "D5": chr_background
+  "D8": editor_flags
   "DB": code_bank
+  "E1": sound_wanted
   "F1": scroll_page
   "F3": [pressed_once, 2, bytes]
   "F5": [pressed, 2, bytes]     # ...with everything held as well; repeated while held
@@ -113,8 +134,23 @@ ram_names:
   "FD": scroll_x
   "FE": ppumask
   "FF": ppuctrl
+  "100": [active_entries, 10]   # numbers in the area's list, of the objects 8-17
+  "10A": [killed, 64]
+  "150": [waiting_type, 18]     # what an object of type 1 or 2 is going to be
   "200": [oam, 256]
   "300": [vram_queue, 256]
   "400": [objects, 252]         # 18 of 14 bytes, see game.h
-  "600": [new_sprites, 256]
+  "360": saved_type             # checkpoint, see game.c
+  "370": [sound_requests, 8]
+  "378": [saved_items, 6]
+  "3D0": [items, 6]
+  "3F5": [saved_x, 2]
+  "3F7": [saved_y, 2]
+  "3F9": saved_area
+  "3FA": saved_kind
+  "3FB": final_boss_form        # b7: the last boss has changed
+  "3FC": equipment              # see game.h
+  "500": [blocks, 256]          # attributes of those around the picture, see camera.c
+  "600": [new_sprites, 80]
+  "650": [full_palette, 32]     # colours at full brightness
 data: []

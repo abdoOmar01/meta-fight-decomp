@@ -145,8 +145,8 @@ static int is_clock(int a) { return a == RANDOM; }
 
 static int is_scratch(const entry_t *e, int a) {
     if (a < 0x100)
-        for (size_t i = 0; i < sizeof e->scratch; i++)
-            if (a && e->scratch[i] == a) return 1;
+        for (size_t i = 0; i < sizeof e->scratch / sizeof *e->scratch; i++)
+            if (e->scratch[i] && (e->scratch[i] & 0xFF) == a) return 1;
     return 0;
 }
 
@@ -320,8 +320,8 @@ void decompiled(const entry_t *e, uint16_t addr, fn_t original) {
     if (!(e->keeps & NEGATIVE)) fN = rubbish() & 1;
     if (!(e->keeps & OVERFLOW_FLAG)) fV = rubbish() & 1;
     if (scramble_scratch)
-        for (size_t i = 0; i < sizeof e->scratch; i++)
-            if (e->scratch[i]) ram[e->scratch[i]] = rubbish();
+        for (size_t i = 0; i < sizeof e->scratch / sizeof *e->scratch; i++)
+            if (e->scratch[i]) ram[e->scratch[i] & 0xFF] = rubbish();
 }
 
 /* ---- services for src/ ---- */
