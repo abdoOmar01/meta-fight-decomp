@@ -1,0 +1,37 @@
+# Regression cases for tools/regress.py.
+# Each case: replay file, frame count, optional pokes (ADDR=VAL@FROM-TO, forced RAM values).
+# place: "area x y frame" = go on from a checkpoint there.   args: more command line options.
+# play: no = left out of --play, which compares the pictures as the game is played.
+# Golden logs (tests/golden/<name>.log) hold per-frame RAM hash, cycle count and
+# framebuffer hash; they contain no ROM data.
+cases:
+  # title and story without a button
+  - {name: idle, replay: replays/idle.txt, frames: 9000}
+  - {name: random_1, replay: replays/random_1.txt, frames: 12000, play: no}
+  - {name: random_2, replay: replays/random_2.txt, frames: 12000, play: no}
+  # everything after the last boss
+  - {name: ending, replay: replays/stage.txt, frames: 12000, pokes: ["B7=6@1000-1000", "15=40@1000-1000"]}
+  - {name: area_0, replay: replays/random_2.txt, frames: 6000, place: "0 90 22 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_1, replay: replays/random_4.txt, frames: 6000, place: "1 57 54 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_2, replay: replays/random_2.txt, frames: 6000, place: "2 25 85 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_3, replay: replays/random_4.txt, frames: 6000, place: "3 30 121 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_4, replay: replays/random_2.txt, frames: 6000, place: "4 105 93 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_5, replay: replays/random_4.txt, frames: 6000, place: "5 78 121 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_6, replay: replays/random_2.txt, frames: 6000, place: "6 57 20 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_7, replay: replays/random_4.txt, frames: 6000, place: "7 89 21 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_8, replay: replays/random_1.txt, frames: 6000, place: "8 24 57 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_9, replay: replays/random_2.txt, frames: 6000, place: "9 69 75 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_10, replay: replays/random_1.txt, frames: 6000, place: "10 85 7 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_11, replay: replays/random_2.txt, frames: 6000, place: "11 6 11 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_12, replay: replays/random_1.txt, frames: 6000, place: "12 54 11 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_13, replay: replays/random_2.txt, frames: 6000, place: "13 5 123 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_14, replay: replays/random_1.txt, frames: 6000, place: "14 5 57 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: area_15, replay: replays/random_2.txt, frames: 6000, place: "15 57 7 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
+  - {name: boss_0, replay: replays/random_2.txt, frames: 5000, place: "0 90 22 1000", pokes: ["40D=FF@1300-9999", "B7=5@1250-1250", "15=40@1250-1250"], play: no}
+  - {name: boss_1, replay: replays/random_4.txt, frames: 5000, place: "1 57 54 1000", pokes: ["40D=FF@1300-9999", "B7=5@1250-1250", "15=40@1250-1250"], play: no}
+  - {name: boss_2, replay: replays/random_2.txt, frames: 5000, place: "2 25 85 1000", pokes: ["40D=FF@1300-9999", "B7=5@1250-1250", "15=40@1250-1250"], play: no}
+  - {name: boss_3, replay: replays/random_4.txt, frames: 5000, place: "3 30 121 1000", pokes: ["40D=FF@1300-9999", "B7=5@1250-1250", "15=40@1250-1250"], play: no}
+  - {name: boss_4, replay: replays/random_2.txt, frames: 5000, place: "4 105 93 1000", pokes: ["40D=FF@1300-9999", "B7=5@1250-1250", "15=40@1250-1250"], play: no}
+  - {name: boss_5, replay: replays/random_4.txt, frames: 5000, place: "5 78 121 1000", pokes: ["40D=FF@1300-9999", "B7=5@1250-1250", "15=40@1250-1250"], play: no}
+  - {name: boss_6, replay: replays/random_2.txt, frames: 5000, place: "6 57 20 1000", pokes: ["40D=FF@1300-9999", "B7=5@1250-1250", "15=40@1250-1250"], play: no}
+  - {name: boss_7, replay: replays/random_4.txt, frames: 5000, place: "7 89 21 1000", pokes: ["40D=FF@1300-9999", "B7=5@1250-1250", "15=40@1250-1250"], play: no}

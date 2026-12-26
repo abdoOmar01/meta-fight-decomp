@@ -1,0 +1,42 @@
+# Hints for the MetaFight disassembler / recompiler.
+# Locations are "bank:addr" (decimal 16 KB bank, hex CPU address). Bank 7 is always at $C000-$FFFF.
+
+rom_sha1: ac014704a5f580af5202471ce4b613817254bcd7
+
+# Extra function entry points that static analysis cannot find.
+entries: []
+
+# Runtime coverage files (written by `meta-fight --interp --coverage FILE`).
+coverage:
+  - tests/coverage.txt
+
+# Bank mapped when a function is entered: "bank:addr": [bank] (null = leave to the analysis).
+call_banks: {}
+
+# Functions that restore the bank they found, which the dataflow cannot see.
+keeps_banks: ["7:F8DF", "7:CBB5"]
+
+# Tables of code addresses. Each bank begins with a list of its tables.
+# also: [3] = code 3 bytes behind each address is entered, too.
+pointer_tables:
+  - {bank: 3, table: 1, also: [3]}      # types of objects, top view
+  - {bank: 6, table: 0, also: [3]}      # ...side view
+
+inline_args: {}
+inline_lists: []
+jump_tables: []
+inline_table_routines: []
+inline_table_sizes: {}
+
+# C functions called before the instruction at bank:address, in recompiled and interpreted code.
+hooks: {}
+
+names:
+  "7:FFF4": reset
+  "7:F4A6": nmi
+  "7:EF9D": map_bank
+  "7:F35C": map_table
+
+# RAM variables, address: name or [name, size]; 2 bytes are one number unless marked `bytes`.
+ram_names: {}
+data: []
