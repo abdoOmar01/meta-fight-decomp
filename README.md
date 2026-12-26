@@ -14,8 +14,8 @@ countries and sold there as *Blaster Master*. This is the original, with its own
 **You need your own copy of the ROM.** There is no ROM and no game data in this repository, and the game cannot be
 built without it. A finished exe contains data from your ROM, so please don't share it.
 
-> **State of the project:** the game is playable, and all of its code is C that people can read (`src/`). Maps, graphics
-> and music still come straight from the ROM. See [What comes next](#what-comes-next).
+> **State of the project:** the game is playable, all of its code is C that people can read (`src/`), and its maps,
+> graphics, texts and music can be [changed](#changing-the-game).
 
 ## What is different from the NES
 
@@ -71,6 +71,34 @@ The game is `build/release/meta-fight.exe`. It is a single file that needs nothi
 
 The first start writes `meta-fight.ini` next to the exe, with all settings explained: keys, picture shape, volume.
 
+## Changing the game
+
+```sh
+python tools/assets.py unpack       # writes the game's data into assets/
+cmake --build build/release         # builds the game with everything you changed there
+```
+
+| In `assets/` | What it is | Edit it with |
+|---|---|---|
+| `map/*.tmx` | The 16 areas, with their walls, doors, enemies and items | [Tiled](https://www.mapeditor.org/) |
+| `map/blocks/` | The blocks they are made of, and which ones are walls, water, ladders | Tiled and a text editor |
+| `map/areas.yaml`, `colors.yaml` | Colors, graphics and music of the areas, and all other colors | a text editor |
+| `screens/` | Title, story, menus and ending | Tiled |
+| `graphics/` | All tiles, in 4 shades of gray | any program that saves PNG files |
+| `texts.txt` | Menus and credits | a text editor |
+| `enemies.yaml`, `items.yaml`, `values.yaml` | Energy, damage, what enemies leave behind | a text editor |
+| `music/` | The songs and sound effects, as notes | a text editor |
+
+- `assets/READ_ME.txt` explains the maps, and most text files explain themselves at the top. If something does not fit,
+  the build stops and says where, and why.
+- After changes to blocks, colors or graphics, `python tools/assets.py redraw` brings the pictures that Tiled shows up to
+  date.
+- `python tools/assets.py pack OUT.nes` writes a ROM image instead. It has less room: the original map format can only
+  count 256 different groups of blocks in an area. The Windows program does not have this limit.
+- To start again, rename or delete `assets/`. Without that folder the game is built unchanged.
+- How enemies and bosses move, and the shapes of the sprites, are in `src/`.
+- The files contain the game's own maps, pictures and music. Like the ROM, please don't share them.
+
 ## How it works
 
 1. `tools/recomp.py` translates the 6502 machine code in the ROM into C (`gen/`, never committed). It follows the code
@@ -83,6 +111,8 @@ The first start writes `meta-fight.ini` next to the exe, with all settings expla
    `--original` plays the old code, and `--verify` runs both at every call and compares what they did.
 5. `tools/scenery.py` makes the scenery behind the walls while building, and `runtime/grow.c` does it for the title
    and the story while playing.
+6. `tools/assets.py` turns the ROM's data into files and back. Maps that no longer fit where they were move to free
+   places or to additional banks.
 
 `config/meta-fight.yaml` holds names, entry points and the places where the wide picture steps into the game's code.
 
@@ -113,23 +143,29 @@ python tools/explore.py --verify --crowd           # the same on every screen, c
 python tools/tested.py                             # which lines of src/ did none of these reach?
 python tools/gallery.py build/gallery.png          # one picture of every room
 python tools/asm.py                                # does the disassembly still build the same ROM?
+python tools/assets.py check                       # do the unpacked files give the same ROM again?
+python tools/edits.py --rounds 4 --play            # random changes in all files: packed, unpacked, built and played
+python tools/edits.py --mistakes                   # typical mistakes must stop with a clear message
+python tools/edits.py --junk                       # is the room that changed data may use really free?
 ```
+
+They expect the original data: rename `assets/` before, or configure with `-DASSETS=none`.
 
 `meta-fight.exe --developer` switches on what the developers left in the game: a choice of the area after the title, and
 an editor that places enemies (hold select, press up; B places one, A and a direction change its type).
 
-## What comes next
+## State
 
 | Part | State |
 |---|---|
 | Playable game, widescreen, 60 FPS, no flicker | done |
 | Readable C in place of the generated code | done, see `tools/progress.py` |
-| Maps, graphics, texts and music as files that can be edited | not started |
+| Maps, graphics, texts and music as files that can be edited | done |
 
 Found a room where the scenery looks wrong, or an enemy that behaves strangely? Please open an issue with a screenshot.
 
-The same runtime also drives the [MOTHER Decompilation](https://github.com/abdoOmar01/maternal-decomp), where maps, texts
-and music can be edited already, and the [Kirby's Adventure Decompilation](https://github.com/abdoOmar01/star-rod-decomp).
+The same runtime also drives the [MOTHER Decompilation](https://github.com/abdoOmar01/maternal-decomp), whose data
+can be edited in the same way, and the [Kirby's Adventure Decompilation](https://github.com/abdoOmar01/star-rod-decomp).
 
 ## Legal
 
