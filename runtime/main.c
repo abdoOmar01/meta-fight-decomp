@@ -34,6 +34,9 @@ static FILE *pace_log;                  /* --pace-log: frame, time shown in ms, 
 static int opt_smooth = -1;             /* -1: as in meta-fight.ini; off when headless */
 static const char *opt_shot_dir;
 static int opt_log_shown;
+static long opt_dump_step;              /* ...with all variables of this step */
+static FILE *steps_f;                   /* --steps */
+static long steps;                      /* frames for which the game was ready, 0 = not counted */
 static FILE *ramdump_f;
 static FILE *wav_f;
 static uint32_t wav_samples;
@@ -167,6 +170,7 @@ size_t io_state(uint8_t *buf, int save) {
     STATE_FIELD(buf, o, save, pad_state);
     STATE_FIELD(buf, o, save, pad_shift);
     STATE_FIELD(buf, o, save, pad_strobe);
+    STATE_FIELD(buf, o, save, steps);
     return o;
 }
 
@@ -481,11 +485,49 @@ void show_fatal(const char *fmt, va_list ap) {
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MetaFight", text, NULL);
 }
 
-static void apply_pokes(void) {
+static void apply_pokes(long now) {
     for (int i = 0; i < npokes; i++)
-        if (frame_no >= pokes[i].from && frame_no <= pokes[i].to) {
-            ram[pokes[i].addr & 0x7FF] = pokes[i].val;
-        }
+        if (now >= pokes[i].from && now <= pokes[i].to) ram[pokes[i].addr & 0x7FF] = pokes[i].val;
+}
+
+/* ---- --steps ----
+ * The C version takes no emulated time, so the original needs a few frames more to enter a
+ * room, and has other random numbers. Here the clock, the random numbers, the buttons and the
+ * pokes depend only on how often the game waited for a frame. So whole runs of both must be
+ * the same: memory and picture of each step. (Not the sound driver, it runs in every frame.) */
+#define TIME 0x10
+#define RANDOM 0x13
+
+static int is_stable(int a) {
+    static const uint8_t temps[] = {TIME, RANDOM, 0x45, 0x7A, 0x7B, 0x9B, 0x9C, 0xD7};
+    if (a < 0x10 || (a >= 0x27 && a <= 0x38) || (a >= 0xE0 && a <= 0xEF)) return 0;
+    if ((a >= 0x180 && a < 0x200) || (a >= 0x370 && a < 0x378) || a >= 0x700) return 0;
+    return !memchr(temps, a, sizeof temps) || a > 0xFF;
+}
+
+static int step_begun;
+static uint8_t step_random(void) { return (uint32_t)steps * 2654435761u >> 24; }
+
+/* in the interrupt, when the game was ready */
+void hook_step(void) {
+    if (!steps_f || suspended) return;
+    if (!steps && opt_load_file) steps = frame_no;
+    steps++;
+    uint32_t h = 2166136261u;
+    for (int a = 0; a < 0x800; a++)
+        if (is_stable(a)) h = (h ^ ram[a]) * 16777619u;
+    fprintf(steps_f, "%s%ld %08X", step_begun ? " -\n" : "", steps, h);
+    step_begun = 1;
+    if (opt_dump_step == steps) for (int a = 0; a < 0x800; a++) if (is_stable(a)) fprintf(steps_f, " %03X=%02X", a, ram[a]);
+    apply_pokes(steps);
+    pad_state = input_get(steps - 1);
+}
+
+/* the game goes on */
+void hook_waited(void) {
+    if (!steps_f || suspended) return;
+    ram[TIME] = steps;
+    ram[RANDOM] = step_random();
 }
 
 void frame_complete(void) {
@@ -493,7 +535,7 @@ void frame_complete(void) {
     if (suspended) {                    /* a trial run: only what the game can notice */
         int16_t unheard[4096];
         while (apu_take_samples(unheard, 4096) > 0) {}
-        apply_pokes();
+        apply_pokes(frame_no);
         pad_state = next_input();
         next_event = cycles;
         timed_frame(hash_words(framebuffer, NES_W * NES_H));
@@ -508,9 +550,11 @@ void frame_complete(void) {
         h = fnv1a(ram + 0x101 + rS, 0xFF - rS, h);
         h = fnv1a(ram + 0x200, 0x600, h);
     }
+    if (step_begun) fprintf(steps_f, " %08X\n", hash_words(framebuffer, NES_W * NES_H));     /* the first picture that shows the step */
+    step_begun = 0;
     if (ramdump_f) fwrite(ram, 1, sizeof ram, ramdump_f);
     /* test pokes: forced RAM values, applied identically in every mode */
-    apply_pokes();
+    if (!steps_f) apply_pokes(frame_no);
     if (wide_width > NES_W || smooth || opt_wide_check) wide_compose(opt_wide_check);
     if (ramlog_f) {
         int shown = opt_log_shown && (wide_width > NES_W || smooth);
@@ -561,7 +605,7 @@ void frame_complete(void) {
             if (wav_f) { fwrite(buf, 2, n, wav_f); wav_samples += n; }
     }
 
-    pad_state = next_input();
+    if (!steps_f) pad_state = next_input();
     if (record_f) {
         if (pad_state != record_last) { record_flush(); record_last = pad_state; }
         record_run++;
@@ -602,6 +646,9 @@ static void usage(void) {
             "  --no-sprites        leave them out of the smooth or wide map picture\n"
             "  --shots-from N      ... starting with frame N\n"
             "  --coverage FILE     merge interpreter coverage into FILE on exit\n"
+            "  --steps FILE        log memory and picture each time the game waits; clock, random\n"
+            "                      numbers and buttons depend on that only (regress.py --steps)\n"
+            "  --dump-step N       ...with the memory of step N\n"
             "  --ramdump FILE      append raw 2 KB RAM per frame to FILE\n"
             "  --wav FILE          write audio output to a WAV file\n"
             "  --poke ADDR=VAL[@FROM-TO]  force RAM byte every frame (hex), optionally only\n"
@@ -645,6 +692,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--replay")) { NEED(1); opt_replay = argv[++i]; }
         else if (!strcmp(a, "--record")) { NEED(1); opt_record = argv[++i]; }
         else if (!strcmp(a, "--log-shown")) opt_log_shown = 1;
+        else if (!strcmp(a, "--steps")) { NEED(1); if (!(steps_f = fopen(argv[++i], "w"))) usage(); }
+        else if (!strcmp(a, "--dump-step")) { NEED(1); opt_dump_step = atol(argv[++i]); }
         else if (!strcmp(a, "--ramlog")) { NEED(1); opt_ramlog = argv[++i]; }
         else if (!strcmp(a, "--coverage")) { NEED(1); opt_coverage = argv[++i]; }
         else if (!strcmp(a, "--wav")) { NEED(1); if (!(wav_f = fopen(argv[++i], "wb"))) usage(); wav_header(wav_f, 0); }
@@ -735,7 +784,7 @@ int main(int argc, char **argv) {
     ssp = 0;
     next_fn = NULL;
     next_pending = 0;
-    dispatch(start);
+    if (!run_stage_at(start)) dispatch(start);
     run_trampoline();
     fatal("top-level code returned (ssp=%d)", ssp);
     return 1;

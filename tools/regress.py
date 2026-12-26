@@ -9,6 +9,9 @@
   python tools/regress.py --play     play as the user does (C code, smooth, wide);
                                      every frame must show what the original code
                                      shows, at most 3 frames apart
+  python tools/regress.py --steps    play with the C code and with the original, where clock and
+                                     random numbers depend only on the steps the game has taken:
+                                     memory and picture must be the same in each step
   python tools/regress.py --update   rewrite golden logs (after verifying --diff)
 
 Golden logs catch regressions in the runtime (PPU/APU/IO) that both execution
@@ -104,6 +107,32 @@ def picture_diff(log, golden, shift=3):
     return "%d of %d pictures not in the original, from frame %d" % (len(bad), len(a), bad[0]) if bad else None
 
 
+def steps_differ(a, b):
+    """logs of --steps -> what is different, and how many steps there were"""
+    la, lb = open(a).read().splitlines(), open(b).read().splitlines()
+    n = min(len(la), len(lb))
+    for x, y in zip(la, lb):
+        if x != y:
+            return "step %s: %s" % (x.split()[0], "memory" if x.split()[1:2] != y.split()[1:2] else "picture"), n
+    return None, n
+
+
+def compare_steps(exe, cases, tmp, pool):
+    def one(case):
+        logs = [os.path.join(tmp, case["name"] + k) for k in (".c.steps", ".o.steps")]
+        for log, mode in zip(logs, ("", "--original")):
+            rc, err, _ = run(exe, dict(case, args=case.get("args", "") + " --smooth --steps " + log), os.devnull, mode=mode)
+            if rc:
+                return "CRASH rc=%d %s" % (rc, err[-500:]), 0
+        return steps_differ(*logs)
+    failed = 0
+    for case, (bad, n) in zip(cases, pool.map(one, cases)):
+        print("%-14s %5d steps %s" % (case["name"], n, "DIFFER from " + bad if bad else "identical"))
+        failed += bool(bad)
+    print("FAILED: %d" % failed if failed else "all passed")
+    sys.exit(1 if failed else 0)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", default=os.path.join(ROOT, "build", "cmake", "meta-fight.exe"))
@@ -111,6 +140,7 @@ def main():
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--play", action="store_true", help="play with the C code and compare the pictures only")
+    ap.add_argument("--steps", action="store_true", help="whole runs of the C code and the original, step by step")
     ap.add_argument("--coverage", action="store_true",
                     help="merge code executed by the interpreter runs into tests/coverage.txt (implies --diff)")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
@@ -132,6 +162,8 @@ def main():
         list(pool.map(lambda r: run(args.exe, {"replay": r, "frames": PLAY_FROM + 4, "args": "--save-at %d %s" % (PLAY_FROM, states[r])},
                                     os.path.join(tmp, "x%d.log" % list(states).index(r))), states))
         cases = [dict(c, load=states[c["replay"]], args="--width 428 --smooth --log-shown", pokes=c.get("pokes", []) + ["13=5A"]) for c in cases if c.get("play", True)]
+    if args.steps:
+        return compare_steps(args.exe, cases, tmp, pool)
     jobs, covs = [], []
     for case in cases:
         base = os.path.join(tmp, case["name"])

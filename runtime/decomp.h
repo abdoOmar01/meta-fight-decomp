@@ -55,6 +55,9 @@ int verify_report(void);                /* number of mismatches */
 void call_6502(uint16_t addr);
 void jump_6502(uint16_t addr);           /* go on there when the C function has returned */
 void restart_6502(uint16_t addr) __attribute__((noreturn));    /* forget what is running and go on there */
+/* A quick save made from here on begins again with play_from(stage). */
+void save_point(int stage);
+int run_stage_at(uint16_t addr);        /* -> 0: that is no address of a stage */
 void wait_for_interrupt(void);          /* let time pass until something may have changed */
 
 #endif

@@ -26,7 +26,7 @@ void run_object(void) {
 
 ENTRY(f_7_C8EC, .scratch = {OBJECT_TEMPS}) { run_object(); }
 
-static void run_objects(void) {
+void run_objects(void) {
     object_offset = 0;
     for (object_slot = 0; object_slot < SLOTS; object_slot++, object_offset += sizeof(Object)) {
         if (!SLOT_AT->type) continue;
@@ -44,7 +44,7 @@ static void run_objects(void) {
 ENTRY(f_7_C8B9, .scratch = {OBJECT_TEMPS}) { run_objects(); }
 
 /* Which block is each of them in? (The original goes one slot too far.) */
-ENTRY(f_7_C91E) {
+void find_blocks(void) {
     for (int at = 0; at < 256; at += sizeof(Object)) {
         object_offset = at;
         if (!SLOT_AT->type) continue;
@@ -54,6 +54,8 @@ ENTRY(f_7_C91E) {
     }
     object_offset += sizeof(Object);
 }
+
+ENTRY(f_7_C91E) { find_blocks(); }
 
 /* ---- checkpoint: where the game goes on after a death ---- */
 /* the last two of the parked tank's variables have changed places */
@@ -83,11 +85,12 @@ ENTRY(f_7_C507, .keeps = X | Y) { restore_checkpoint(); }
 /* ---- colours ---- */
 enum { SHIMMER = 0xC55E, AREA_HEADERS = 0xC93C, COLOURS_ABOVE = 0xC5CC, COLOURS_SIDE = 0xC5D8, BOSS_COLOURS = 0xC5E4 };
 /* the last three colours glitter */
-ENTRY(f_7_C54F, .keeps = Y) { palette[29] = palette[30] = palette[31] = rd(SHIMMER + (time & 7)); }
+void shimmer(void) { palette[29] = palette[30] = palette[31] = rd(SHIMMER + (time & 7)); }
+ENTRY(f_7_C54F, .keeps = Y) { shimmer(); }
 
 /* 16 colours of the background, 4 x 4 of the sprites; in a boss fight the
  * background is black, and the last 3 colours are those of the boss */
-ENTRY(f_7_C566, .scratch = {0x45}) {
+void load_room_colours(void) {
     if (game_mode & MODE_BOSS) {
         for (int i = 0; i < 16; i++) full_palette[i] = BLACK;
     } else {
@@ -100,6 +103,8 @@ ENTRY(f_7_C566, .scratch = {0x45}) {
     if (above && game_mode & MODE_BOSS)
         for (int i = 0; i < 3; i++) full_palette[25 + i] = rd(BOSS_COLOURS + (area & 7) * 3 + i);
 }
+
+ENTRY(f_7_C566, .scratch = {0x45}) { load_room_colours(); }
 
 /* flashes in all colours */
 void flash_background(void) {
@@ -159,17 +164,21 @@ ENTRY(f_7_F081, .keeps = Y, .waits = 1) { fade_in(); }
 /* ---- pictures ---- */
 enum { BACKGROUNDS = 0xC627, SPRITE_BANKS = 0xC637, BOSS_BACKGROUNDS = 0xC647, EDITOR_SPRITES = 7 };
 
-ENTRY(f_7_C5FC) {
+void choose_pictures(void) {
     chr_background = game_mode & MODE_BOSS ? rd(BOSS_BACKGROUNDS + (area & 7)) : rd(BACKGROUNDS + area);
     chr_sprites = game_mode & MODE_EDITOR ? EDITOR_SPRITES : rd(SPRITE_BANKS + area);
 }
 
+ENTRY(f_7_C5FC) { choose_pictures(); }
+
 /* seen from above, sprites are 8 x 16 */
-ENTRY(f_7_C67F, .keeps = X | Y) {
+void choose_sprite_size(void) {
     if (game_mode & MODE_EDITOR || SIDE_VIEW) ppuctrl &= 0xFF ^ CTRL_HIGH_SPRITES;
     else ppuctrl |= CTRL_HIGH_SPRITES;
     wr(PPUCTRL, ppuctrl);
 }
+
+ENTRY(f_7_C67F, .keeps = X | Y) { choose_sprite_size(); }
 
 /* ---- energy ---- */
 #define GAUGE_SHAPES 0xC740     /* frame of the gauges: above, side view */
@@ -191,8 +200,7 @@ static void draw_gauge(u8 value, u8 y, u8 colours) {
     }
 }
 
-/* callers checked: only the main loop */
-ENTRY(f_7_C722, .scratch = {0x100}) {
+void draw_gauges(void) {
     int above = ppuctrl & CTRL_HIGH_SPRITES;
     hook_gauge();
     source = word(GAUGE_SHAPES);
@@ -203,14 +211,15 @@ ENTRY(f_7_C722, .scratch = {0x100}) {
     else if (equipment & HAS_HOVER) draw_gauge(hover_fuel, OTHER_Y, 1);
     sprites_to_list();
 }
+
+ENTRY(f_7_C722, .scratch = {0x100}) { draw_gauges(); }
 ALSO(f_7_C789, f_7_C7F6)
 
 /* ---- doors ---- */
 /* Three lists: area, column and row of each door. Entries 2n and 2n + 1 belong together. */
 #define DOORS 0xEAD0
 
-/* callers checked: only the main loop */
-ENTRY(f_7_C69C, .scratch = {0x100, 0x01, 0x02, 0x03, 0x04, 0x05}) {
+void use_door(void) {
     u16 lists = word(DOORS), areas = word(lists), columns = word(lists + 2), rows = word(lists + 4);
     source = lists;
     for (int i = 0; i < 256; i++) {
@@ -222,3 +231,5 @@ ENTRY(f_7_C69C, .scratch = {0x100, 0x01, 0x02, 0x03, 0x04, 0x05}) {
         return;
     }
 }
+
+ENTRY(f_7_C69C, .scratch = {0x100, 0x01, 0x02, 0x03, 0x04, 0x05}) { use_door(); }

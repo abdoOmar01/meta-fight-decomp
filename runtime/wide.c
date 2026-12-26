@@ -499,8 +499,10 @@ static struct { int cam_x, cam_y, mode, playing; } now;
 static int done;
 
 /* At the end of an interrupt for which the game was ready */
+void hook_step(void);                   /* main.c */
 void hook_frame(void) {
     if (suspended) return;
+    hook_step();
     done = 1;
     if (wide_sprite_log && !(ram[MODE] & 3)) log_sprites();
     object_known = mark_count = 0;

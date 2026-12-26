@@ -13,7 +13,7 @@
 #include "runtime.h"
 #include "wide.h"
 
-#define MAGIC "MFSTATE1"
+#define MAGIC "MFSTATE2"
 
 static size_t cpu_state(uint8_t *buf, int save, uint16_t *pc) {
     size_t o = 0;

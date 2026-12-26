@@ -71,6 +71,7 @@ void wait_frame(void) {
         wait_for_interrupt();
         random += (cycles - start) / WAIT_LOOP;
     }
+    hook_waited();
 }
 
 ENTRY(f_7_F2B5, .keeps = X | Y, .waits = 1) { wait_frame(); }

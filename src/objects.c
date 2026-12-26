@@ -133,8 +133,7 @@ static void create(void) {
     LIST_INDEX(slot) = next_entry;
 }
 
-/* callers checked: only the main loop */
-ENTRY(f_7_C9CB, .scratch = {0x100, 0x01, 0x02, 0x03, 0x04, 0x05}) {
+void create_enemies(void) {
     if (game_mode & MODE_NO_ENEMIES) return;
     u16 types = EDITED_LISTS, columns = EDITED_LISTS + 0x100, rows = EDITED_LISTS + 0x200;
     if (!(editor_flags & 1)) {
@@ -167,6 +166,8 @@ ENTRY(f_7_C9CB, .scratch = {0x100, 0x01, 0x02, 0x03, 0x04, 0x05}) {
         next_entry++;
     }
 }
+
+ENTRY(f_7_C9CB, .scratch = {0x100, 0x01, 0x02, 0x03, 0x04, 0x05}) { create_enemies(); }
 
 /* ---- hits ---- */
 /* The player and up to 5 shots, 3 bytes each: x, y, power. b7 of the power: it has hit something. */

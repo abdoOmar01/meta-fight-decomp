@@ -92,12 +92,20 @@ enum { MISSILES, THUNDER, THREE_WAY };                                          
 void load_object(void);                 /* the one at object_offset -> self */
 void store_object(void);
 void run_object(void);
+void run_objects(void);
+void find_blocks(void);                 /* in which one each object is */
 void save_checkpoint(void);
 void restore_checkpoint(void);
 enum { GO_THROUGH_DOOR = 1, GO_ON_AFTER_DEATH, GO_TO_EDITOR, GO_TO_WEAPONS, GO_TO_BOSS, GO_TO_ENDING, GO_TO_BOSS_PLACE };   /* next_action */
 void leave_with(u8 what);               /* the picture becomes dark, then this comes */
 #define BLACK 0x0F
 enum { BRIGHTER = 0x80, DARKER = 0x40, TAKES_REWARD = 0x02, PAUSED = 0x01 };     /* brightness_step */
+void load_room_colours(void);
+void choose_pictures(void);
+void choose_sprite_size(void);
+void shimmer(void);
+void draw_gauges(void);
+void use_door(void);                    /* area and place change to those behind it */
 void fade_in(void);
 void fade_out(void);
 void fade(void);                        /* one step per frame */
@@ -107,10 +115,16 @@ void flash_background(void);
 void restore_background(void);
 void black_background(void);
 
+/* ---- game_loop.c ---- */
+void play_from(int stage) __attribute__((noreturn));
+
 /* ---- title.c, ending.c, editor.c ---- */
 void load_colours(u16 at, int count);   /* -> full_palette */
 void unpack_screen(u8 number);
 void new_screen(u8 number);
+u8 choose_start(void);                  /* title -> area to begin with, from 0 */
+void show_story(void);
+void draw_boss_picture(void);
 void show_entering(void);
 int show_continue(void);                /* -> the player wants to end the game */
 void show_lives(void);
@@ -146,14 +160,17 @@ u8 sine_32(u8 angle);                   /* tables: -32..32 and so on */
 u8 sine_80(u8 angle);
 u8 sine_112(u8 angle);
 u8 quarter(u8 dx, u8 dy);               /* in which direction is that? */
+void create_enemies(void);              /* those that the picture comes near to */
 void forget_enemies(void);              /* those that were killed can come back */
 void read_direction(void);              /* pad_direction */
 
 /* ---- map.c ---- */
+void draw_map(void);                    /* the whole picture */
 void scroll_map(void);                  /* draws what the camera has reached */
 
 /* ---- camera.c ---- */
 #define ROW 17                          /* blocks in a row of the ring of blocks */
+void go_to_start(void);                 /* of the area */
 void scroll_to_camera(void);
 void centre_camera(void);
 u8 block_index(void);

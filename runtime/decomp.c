@@ -348,6 +348,26 @@ void call_6502(uint16_t addr) {
     if (ssp != level) fatal("6502 function %04X did not return to C", addr);
 }
 
+/* addresses in the unused end of the ROM */
+#define STAGES 0xFF00
+#define MAX_STAGES 32
+void play_from(int stage);
+
+void save_point(int stage) {
+    if (c_depth != 1 || trial) return;
+    resumable = 1;
+    resume_addr = STAGES + stage;
+}
+
+static void rest_of_game(void) { play_from(resume_addr - STAGES); }
+
+int run_stage_at(uint16_t addr) {
+    static const entry_t rest = {.name = "rest of the game", .body = rest_of_game};
+    if (addr < STAGES || addr >= STAGES + MAX_STAGES) return 0;
+    run_c(&rest, addr);
+    return 1;
+}
+
 void wait_for_interrupt(void) {
     if (FROZEN) longjmp(trial_abort, 1);
     if (cycles < next_event) cycles = next_event;

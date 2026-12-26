@@ -1,10 +1,11 @@
 """Plays every screen of the map with random buttons, to find code that static analysis cannot.
 
-  python tools/explore.py [--seeds N] [--frames N] [--seed0 N] [--areas 0,8] [--diff | --verify | --wide N]
+  python tools/explore.py [--seeds N] [--frames N] [--seed0 N] [--areas 0,8] [--diff | --verify | --steps | --wide N]
 
 Without --diff the interpreter runs and merges what it executes into tests/coverage.txt.
 With --diff recompiled code and interpreter must give the same log in every run.
 With --verify every call of a C function in src/ is compared with the original.
+With --steps whole runs of the C code and the original must be the same, see regress.py.
 Needs build/play/stage.state, see the README.
 """
 import argparse
@@ -59,7 +60,7 @@ def area_of(number):
     return rooms.Area(rooms.Rom(), number)
 
 
-def run(exe, spot, seed, frames, folder, diff, wide, verify):
+def run(exe, spot, seed, frames, folder, diff, wide, verify, steps):
     area, (sx, sy) = spot
     rng = random.Random("%d %d %d %d" % (area, sx, sy, seed))
     base = os.path.join(folder, "%d_%d%d_%d" % (area, sx, sy, seed))
@@ -86,6 +87,15 @@ def run(exe, spot, seed, frames, folder, diff, wide, verify):
         p = call(cmd + ["--verify", "--scramble", "--verify-waits", "200"])
         out["err"] = p.stderr if p.returncode and "\nverify " not in p.stderr else None
         out["verify"] = p.stderr
+    elif steps:
+        logs = []
+        for mode in ([], ["--original"]):
+            logs.append(base + ("o" if mode else "c") + ".steps")
+            p = call(cmd + mode + ["--smooth", "--steps", logs[-1]])
+            out["err"] = p.stderr if p.returncode else out.get("err")
+        out["differs"], _ = regress.steps_differ(*logs)
+        for l in logs:
+            os.remove(l)
     elif diff:
         logs = []
         for mode in ("--original", "--interp"):
@@ -127,6 +137,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=max(1, os.cpu_count() - 1))
     ap.add_argument("--diff", action="store_true")
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--steps", action="store_true")
     ap.add_argument("--wide", type=int, help="play in a smooth picture of this width, report slow frames and wrong pictures")
     ap.add_argument("--merge", nargs="*", help="only add these coverage files")
     a = ap.parse_args()
@@ -136,14 +147,14 @@ def main():
     which = [(n, screen) for n, room in rooms.used_rooms() for screen in room if not a.areas or str(n) in a.areas.split(",")]
     cov, misses, bad, wide, total = set(), {}, 0, [], {}
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        jobs = [pool.submit(run, a.exe, r, a.seed0 + s, a.frames, folder, a.diff, a.wide, a.verify) for r in which for s in range(a.seeds)]
+        jobs = [pool.submit(run, a.exe, r, a.seed0 + s, a.frames, folder, a.diff, a.wide, a.verify, a.steps) for r in which for s in range(a.seeds)]
         for j in concurrent.futures.as_completed(jobs):
             room, seed, out = j.result()
             if out.get("err"):
                 print("CRASH %s seed %d: %s" % (room, seed, " / ".join(out["err"].strip().splitlines()[-6:])))
                 bad += 1
             if out.get("differs"):
-                print("DIFFERS %s seed %d from frame %s" % (room, seed, out["differs"]))
+                print("DIFFERS %s seed %d from %s" % (room, seed, out["differs"]))
                 bad += 1
             if a.verify:
                 wrong = regress.verify_stats(out["verify"], total)
@@ -155,7 +166,9 @@ def main():
             cov |= out.get("cov", set())
             for m in out.get("misses", ()):
                 misses[m] = misses.get(m, 0) + 1
-    if a.verify:
+    if a.steps:
+        print("%d runs, %d bad" % (len(jobs), bad))
+    elif a.verify:
         print("%d runs, %d bad" % (len(jobs), bad))
         regress.print_stats(total)
     elif a.wide:

@@ -32,12 +32,14 @@ ENTRY(f_7_E3F2) { unpack_screen(rA); }
 
 /* what the bosses stand in front of */
 enum { BOSS_SCREENS = 0xC677, LAST_BOSS_SCREEN = 10 };
-ENTRY(f_7_C64F) {
+void draw_boss_picture(void) {
     empty_screen();
     start_of_names();
     int last = (area & 7) == 7 && bosses_beaten & 0x80;
     unpack_screen(last ? LAST_BOSS_SCREEN : rd(BOSS_SCREENS + (area & 7)));
 }
+
+ENTRY(f_7_C64F) { draw_boss_picture(); }
 
 static void write_at(u8 x, u8 y, u8 *text) {
     name_x = x;
@@ -123,12 +125,14 @@ static void show_area_choice(void) {
 }
 
 /* -> the area to begin with, from 0 */
-ENTRY(f_7_DE2E, .keeps = A, .waits = 1, .scratch = {0x100}) {
+u8 choose_start(void) {
     show_title();
     chosen = 0;
     if (rd(DEVELOPER) & 0x80) show_area_choice();
-    rA = chosen;
+    return chosen;
 }
+
+ENTRY(f_7_DE2E, .keeps = A, .waits = 1, .scratch = {0x100}) { rA = choose_start(); }
 ALSO(f_7_DE89, f_7_DECE, f_7_DF08, f_7_DF41, f_7_DF57)
 
 /* ---- story ---- */
@@ -151,7 +155,7 @@ static void turn_face(u16 shapes, int frames) {
     }
 }
 
-static void show_story(void) {
+void show_story(void) {
     chr_background = 0x1D;
     chr_sprites = 0x1E;
     black_palette();

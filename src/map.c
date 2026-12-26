@@ -203,8 +203,7 @@ ALSO(f_7_D7E2, f_7_D838, f_7_D84F, f_7_D866, f_7_D889, f_7_D8AD, f_7_D8CF, f_7_D
 ALSO(f_7_DB07, f_7_DB21, f_7_DB2B, f_7_DB8C, f_7_DBAE, f_7_DBB7)
 
 /* the whole picture, while the screen is off */
-/* callers checked: only the main loop */
-ENTRY(f_7_DBD6, .scratch = {TEMPS, MAP_TEMPS}) {
+void draw_map(void) {
     hook_room_entered();
     drawn_side = RIGHT;
     drawn_column = camera_x >> 7;
@@ -228,3 +227,5 @@ ENTRY(f_7_DBD6, .scratch = {TEMPS, MAP_TEMPS}) {
         if (!(p.row & 1)) p.ring += ROW;
     }
 }
+
+ENTRY(f_7_DBD6, .scratch = {TEMPS, MAP_TEMPS}) { draw_map(); }

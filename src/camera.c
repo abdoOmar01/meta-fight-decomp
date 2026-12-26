@@ -206,8 +206,10 @@ ENTRY(f_7_D130, .keeps = A | X | Y | ZERO | NEGATIVE) {
 
 /* ---- start ---- */
 #define START_PLACES 0xC973     /* column and row for each area */
-ENTRY(f_7_C95C) {
+void go_to_start(void) {
     u16 at = START_PLACES + (area & 15) * 2;
     self.x = rd(at) << 8 | 0x80;
     self.y = rd(at + 1) << 8 | 0x80;
 }
+
+ENTRY(f_7_C95C) { go_to_start(); }

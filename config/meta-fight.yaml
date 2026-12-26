@@ -33,6 +33,7 @@ hooks:
   "7:F541": hook_sprites_copied        # the sprites of an object go from $0600 to the list
   "7:C722": hook_gauge                 # ...those drawn from here on are the energy gauge
   "7:F52F": hook_frame                 # end of an interrupt for which the game was ready
+  "7:F2BF": hook_waited                # the game goes on after waiting for a frame
   "7:DBD6": hook_room_entered          # a room is drawn as a whole
   "7:C8CF": hook_object_begins         # one object is moved and drawn
   "7:C8D2": hook_object_ends
