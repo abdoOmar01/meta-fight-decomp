@@ -51,6 +51,7 @@ typedef struct {
 #define self (*(Object *)&ram[0x46])     /* the code of an object works on this copy */
 
 #define SLOTS 18
+#define LAST_ENEMY (15 * sizeof(Object))         /* as an offset in objects */
 
 /* types of the side view */
 enum {
@@ -80,7 +81,7 @@ static inline void set_y(u8 within_block) { self.y = (self.y & 0xFF00) | within_
 #define MAP_TEMPS 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38
 
 /* ---- game.c ---- */
-enum { MODE_EDITOR = 1, MODE_BOSS = 2, MODE_DYING = 8 };        /* game_mode */
+enum { MODE_EDITOR = 1, MODE_BOSS = 2, MODE_GUARD = 4, MODE_DYING = 8 };        /* game_mode */
 enum { HAS_GUN_2 = 1, HAS_GUN_3 = 2, HAS_HOVER = 4, HAS_KEY = 8 };                      /* equipment */
 enum { CAN_HOVER = 1, CAN_DIVE = 2, UP_WALLS = 4, UP_CEILINGS = 8 };                    /* upgrades */
 enum { MISSILES, THUNDER, THREE_WAY };                                                  /* weapon */
@@ -128,6 +129,7 @@ void remove_shot(void);
 int touches_shot(u8 mark);              /* not 0: the shot is used up, and gets damage itself */
 int hit_by_shot(u8 mark);               /* ...and this object loses energy */
 int touches_player(u8 power);
+void colour_when_hit(void);
 void aim(u8 from_x, u8 from_y, u8 to_x, u8 to_y);       /* -> speed */
 u8 quarter(u8 dx, u8 dy);               /* in which direction is that? */
 void forget_enemies(void);              /* those that were killed can come back */
@@ -165,6 +167,16 @@ static inline void set_reach(u8 x, u8 y) { reach_x = x; reach_y = y; }
 enum { WALL_X = 0x80, WALL_Y = 0x40 };  /* walls_hit */
 void move(void);                        /* -> walls_hit */
 int fall(u8 weight);
+int lands(void);                        /* falls -> it lies on the ground now */
+void move_and_bounce(void);
+void patrol(void);                        /* to and fro */
+u8 turn_further(void);                          /* by self.more -> direction */
+void turn_at_floor(void);
+void choose_slope(void);                /* self.more: how flat the way to the player is */
+void face(u8 attr);                     /* attributes for where it goes */
+int copy_object(void);                  /* -> its offset or -1 */
+int shoot(void);                        /* an object of new_type -> there was room */
+int shoot_sometimes(void);
 
 /* ---- pilot.c, tank.c, weapons.c ---- */
 void align_camera(void);
@@ -201,6 +213,8 @@ u8 sine(u8 angle);                      /* -127..127 */
 u8 cosine(u8 angle);
 void limit(u8 *speed, u8 most);
 void set_speed(u8 speed);                /* in the object's direction */
+u8 pixels_x(void);                      /* to the player */
+u8 pixels_y(void);
 u8 next_random(void);
 u8 to_bcd(u8 n);
 

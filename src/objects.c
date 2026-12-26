@@ -277,7 +277,8 @@ ENTRY(f_7_D5F9, .keeps = A | X | Y | ZERO | NEGATIVE, .scratch = {HIT_TEMPS}) {
 }
 
 /* what was hit blinks */
-ENTRY(f_7_D657, .keeps = X | Y) { if (self.blink) attributes = (attributes & 0xFC) | (time & 3); }
+void colour_when_hit(void) { if (self.blink) attributes = (attributes & 0xFC) | (time & 3); }
+ENTRY(f_7_D657, .keeps = X | Y) { colour_when_hit(); }
 
 /* ---- directions ---- */
 #define COLUMN(at) ((u8)((at) >> 8))

@@ -126,6 +126,7 @@ ram_names:
   "A0": new_type
   "A1": [enemy_values, 2]       # see side_common.c
   "A5": new_object              # its offset in objects
+  "A6": [guard_values, 2]       # see side_enemies.c
   "AA": [special_attributes, 4]
   "AE": [special_x, 4]
   "B2": [special_y, 4]

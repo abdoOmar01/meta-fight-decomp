@@ -34,12 +34,8 @@ ENTRY(f_6_A2FB, .keeps = A | ZERO, .scratch = {OBJECT_TEMPS}) { rA = enemy_dies(
 
 void leave_item(u8 chance) {
     if (chance < value(CHANCE)) {
-        int at = free_enemy_slot();
-        if (at >= 0) {
-            new_object = at;
-            *(Object *)&objects[at] = self;
-            objects[at] = value(ITEM);
-        }
+        int at = copy_object();
+        if (at >= 0) objects[at] = value(ITEM);
     }
     loud_explosion();
 }
@@ -64,12 +60,10 @@ OBJECT(f_6_A346) { leave_item(rA); }
 
 /* One like this comes in at the left or right edge of the picture. -> there was room */
 int add_at_edge(u8 speed) {
-    int at = free_enemy_slot();
+    int at = copy_object();
     ram[6] = speed;
     if (at < 0) return 0;
-    new_object = at;
     Object *o = (Object *)&objects[at];
-    *o = self;
     int right = next_random() & 0x40;
     if (right) speed = -speed;
     ram[6] = speed;

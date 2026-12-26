@@ -4,21 +4,24 @@
 
 /* ---- new objects ---- */
 /* a copy of this object; X = its offset, A = 0 if there is no room */
-ENTRY(f_7_EC69, .keeps = A | X | ZERO, .scratch = {0x100}) {
+int copy_object(void) {
     int at = free_enemy_slot();
-    if (at >= 0) {
-        rX = new_object = at;
-        *(Object *)&objects[at] = self;
-    } else {
-        rX = 15 * sizeof(Object);
-    }
+    if (at < 0) return -1;
+    new_object = at;
+    *(Object *)&objects[at] = self;
+    return at;
+}
+
+ENTRY(f_7_EC69, .keeps = A | X | ZERO, .scratch = {0x100}) {
+    int at = copy_object();
+    rX = at < 0 ? LAST_ENEMY : at;
     rA = at >= 0;
     NZ(rA);
 }
 ALSO(f_7_EC81)
 
 /* one of type new_type */
-static int shoot(void) {
+int shoot(void) {
     int at = free_enemy_slot();
     if (at < 0) return 0;
     *(Object *)&objects[at] = self;
@@ -29,10 +32,8 @@ static int shoot(void) {
 ENTRY(f_7_ECA0, .keeps = A | ZERO) { rA = shoot() ? 0xFF : 0; NZ(rA); }
 
 /* ...now and then */
-ENTRY(f_7_EC90, .keeps = A | ZERO) {
-    rA = !(frame_count & 0x4C) && !(next_random() & 3) && shoot() ? 0xFF : 0;
-    NZ(rA);
-}
+int shoot_sometimes(void) { return !(frame_count & 0x4C) && !(next_random() & 3) && shoot(); }
+ENTRY(f_7_EC90, .keeps = A | ZERO) { rA = shoot_sometimes() ? 0xFF : 0; NZ(rA); }
 
 /* ---- moving, with walls ---- */
 /* -> walls_hit */
@@ -57,11 +58,16 @@ static void bounce(void) {
     else if (walls_hit & WALL_Y) self.speed_y = -self.speed_y;
 }
 
+void move_and_bounce(void) {
+    move();
+    bounce();
+}
+
 static void result(void) { rA = walls_hit; NZ(rA); }
 
 ENTRY(f_7_EDDD, .keeps = A | ZERO | NEGATIVE) { move(); result(); }
 ENTRY(f_7_EDFF, .keeps = A | ZERO | NEGATIVE) { move_twice(); result(); }
-ENTRY(f_7_ECC2, .keeps = A | ZERO | NEGATIVE) { move(); bounce(); result(); }
+ENTRY(f_7_ECC2, .keeps = A | ZERO | NEGATIVE) { move_and_bounce(); result(); }
 ENTRY(f_7_ECDE, .keeps = A | ZERO | NEGATIVE) { move_twice(); bounce(); result(); }
 
 /* falling: it jumps up from the ground with half of its speed */
@@ -83,18 +89,18 @@ ENTRY(f_7_ECFA, .keeps = A | ZERO | NEGATIVE, .scratch = {0x9B, 0x9C}) { fall(rA
 ALSO(f_7_EE21)
 
 /* -> it came down on the ground and lies there */
-ENTRY(f_7_ED5F, .keeps = A | ZERO, .scratch = {0x9B, 0x9C}) {
+int lands(void) {
     fall(2);
-    int lands = walls_hit & WALL_Y && self.speed_y & 0x80;
-    if (lands) self.speed_y = 0;
-    rA = lands ? 0xFF : 0;
-    NZ(rA);
+    if (!(walls_hit & WALL_Y && self.speed_y & 0x80)) return 0;
+    self.speed_y = 0;
+    return 1;
 }
 
+ENTRY(f_7_ED5F, .keeps = A | ZERO, .scratch = {0x9B, 0x9C}) { rA = lands() ? 0xFF : 0; NZ(rA); }
+
 /* walks to and fro, and turns around where the ground ends */
-ENTRY(f_7_ED89) {
-    move();
-    bounce();
+void patrol(void) {
+    move_and_bounce();
     if (self.timer) {
         self.timer--;
     } else if (!(blocks[(u8)(self.block + ROW)] & 0x80)) {
@@ -103,6 +109,8 @@ ENTRY(f_7_ED89) {
     }
 }
 
+ENTRY(f_7_ED89) { patrol(); }
+
 ENTRY(f_7_ED2B, .keeps = X) {
     self.speed_y += rA;
     self.speed_x += rX;
@@ -110,24 +118,29 @@ ENTRY(f_7_ED2B, .keeps = X) {
 
 /* ---- directions ---- */
 /* it turns by self.more per frame */
-ENTRY(f_7_EDD5, .keeps = A | X | Y) { rA = self.direction += self.more; }
+u8 turn_further(void) { return self.direction += self.more; }
+ENTRY(f_7_EDD5, .keeps = A | X | Y) { rA = turn_further(); }
 
 /* mirrored at a wall above or below */
-ENTRY(f_7_EE32, .keeps = A | X | Y) { rA = self.direction = 0x80 - self.direction; }
+void turn_at_floor(void) { self.direction = 0x80 - self.direction; }
+ENTRY(f_7_EE32, .keeps = A | X | Y) { turn_at_floor(); rA = self.direction; }
 
-/* attributes = A, for a picture that looks to the left */
-ENTRY(f_7_EDA8, .keeps = X | Y) { rX = self.speed_x; attributes = self.speed_x & 0x80 ? rA : rA ^ 0x40; }
+/* for a picture that looks to the left */
+void face(u8 attr) { attributes = self.speed_x & 0x80 ? attr : attr ^ 0x40; }
+ENTRY(f_7_EDA8, .keeps = X | Y) { rX = self.speed_x; face(rA); }
 
 /* self.more = how many times farther away the player is horizontally than vertically */
 static u8 blocks_away(u16 a, u16 b) { u8 d = (u16)(a - b) >> 8; return d & 0x80 ? -d : d; }
 
-ENTRY(f_7_ED37) {
+void choose_slope(void) {
     u8 dx = blocks_away(player.x, self.x), dy = blocks_away(player.y, self.y);
     if (!dy) dy = 1;
     factor_1 = dx / dy;
     factor_2 = dx % dy;
     self.more = factor_1 ? factor_1 : 1;
 }
+
+ENTRY(f_7_ED37) { choose_slope(); }
 
 /* ---- numbers ---- */
 /* A / 2, X times */

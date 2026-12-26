@@ -16,13 +16,16 @@ ENTRY(f_7_EE47, .keeps = A | X | Y | CARRY | ZERO | NEGATIVE) { distance(player.
 ENTRY(f_7_EE54, .keeps = A | X | Y | CARRY | ZERO | NEGATIVE) { distance(player.y, self.y); }
 
 /* pixels; the wide picture limits what does not fit into 8 bits */
-ENTRY(f_7_EE61, .keeps = A | X | Y) {
+u8 pixels_x(void) {
     rA = (u16)(player.x - self.x) >> 4;
     hook_distance();
-    rX = rA;
+    return rA;
 }
 
-ENTRY(f_7_EE7A, .keeps = A | X | Y) { rA = rX = (u16)(player.y - self.y) >> 4; }
+u8 pixels_y(void) { return (u16)(player.y - self.y) >> 4; }
+
+ENTRY(f_7_EE61, .keeps = A | X | Y) { rA = rX = pixels_x(); }
+ENTRY(f_7_EE7A, .keeps = A | X | Y) { rA = rX = pixels_y(); }
 
 /* ---- products ---- */
 /* The bits that fall off on the way are lost, so the result can be a little too small. */
