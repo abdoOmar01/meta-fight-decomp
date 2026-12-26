@@ -110,19 +110,31 @@ ram_names:
   "7A": [source, 2]
   "7C": [shot_list, 18]         # see objects.c
   "8E": next_entry              # in the area's list of enemies
+  "8F": squats                  # frames that the tank does it, before and after a jump
+  "90": hovering                # 1 it sinks, 2 it flies
+  "91": hover_starts
   "92": hover_fuel
   "93": special_count           # see map.c
+  "94": turret                  # 0 forwards - 12 upwards
+  "98": under_water             # b7
   "99": upgrades                # parts of the tank that were found
   "9A": walls_hit               # see motion.c
   "9B": factor_1
   "9C": factor_2
+  "9D": new_direction           # of a shot that begins
+  "9E": new_speed
   "A0": new_type
+  "A1": [enemy_values, 2]       # see side_common.c
   "A5": new_object              # its offset in objects
   "AA": [special_attributes, 4]
   "AE": [special_x, 4]
   "B2": [special_y, 4]
   "B6": darkness               # 0-8, see game.c
+  "B9": gun_level
   "BA": weapon                  # chosen in the menu
+  "BC": shot_x                  # where shots begin, from the middle of the tank
+  "BD": shot_y
+  "BE": shot_way                # 0 up, 1 right, 2 down, 3 left
   "BF": [vram_address, 2]
   "B7": next_action             # what the main loop does when the picture is dark
   "C1": player_kind             # not 0: in the tank
@@ -137,10 +149,14 @@ ram_names:
   "D4": chr_sprites
   "D5": chr_background
   "D8": editor_flags
+  "D9": slippery
+  "DA": wheel_turn
   "DB": code_bank
   "DD": lives
   "E0": sound_cue               # the music has reached a certain place
   "E1": sound_wanted
+  "E7": sound_level             # see sound.c
+  "E9": [voice_owner, 4]
   "F1": scroll_page
   "F3": [pressed_once, 2, bytes]
   "F5": [pressed, 2, bytes]     # ...with everything held as well; repeated while held
@@ -158,16 +174,39 @@ ram_names:
   "400": [objects, 252]         # 18 of 14 bytes, see game.h
   "360": saved_type             # checkpoint, see game.c
   "370": [sound_requests, 8]
-  "378": [saved_items, 6]
-  "3D0": [items, 6]
+  "378": [saved_tank, 6]
+  "3D0": [parked_tank, 6]       # see game.h
+  "3D6": boarding               # frames until the player is in or out of the tank
   "3F5": [saved_x, 2]
   "3F7": [saved_y, 2]
   "3F9": saved_area
   "3FA": saved_kind
   "3FB": final_boss_form        # b7: the last boss has changed
+  "3FE": open_locks
+  "3FF": tank_health            # while the player is outside
   "3FC": equipment              # see game.h
   "500": [blocks, 256]          # attributes of those around the picture, see camera.c
   "600": [new_sprites, 80]
   "650": [full_palette, 32]     # colours at full brightness
   "6F0": [ammunition, 3]
+  # nine tracks of the sound driver, see sound.c
+  "700": [track_flags, 9]
+  "709": [track_volume, 9]
+  "712": [track_sweep, 9]
+  "71B": [track_low, 9]
+  "724": [track_high, 9]
+  "72D": [track_wait, 9]
+  "736": [inner_count, 9]
+  "73F": [outer_count, 9]
+  "748": [vibrato, 9]
+  "751": [envelope_low, 9]
+  "75A": [track_detune, 9]
+  "763": [envelope_at, 9]
+  "76C": [envelope_level, 9]    # or the high byte of its address
+  "775": [track_stack, 9]
+  "787": [envelope_flags, 9]
+  "790": [track_pitch, 9]
+  "799": [vibrato_offset, 9]
+  "7A2": [vibrato_wait, 9]
+  "7AB": [vibrato_period, 9]
 data: []

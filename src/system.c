@@ -7,7 +7,6 @@
  * it, so the original then puts the interrupt off until the bank is there. */
 enum { NMI_WAITING = 0x80,      /* the game is ready for the next picture */
        NMI_NOT_NOW = 0x40, NMI_PUT_OFF = 0x20 };
-#define SOUND_BANK 5
 
 void map_bank(u8 bank) {
     code_bank = bank;
@@ -154,7 +153,7 @@ static void frame_interrupt(void) {
     }
     time++;
     mapper_set(MAP_CODE, SOUND_BANK);
-    call_6502(0xEC45);
+    sound_frame();
     mapper_set(MAP_CODE, code_bank);
 }
 

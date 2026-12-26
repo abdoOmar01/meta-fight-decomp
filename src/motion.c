@@ -3,23 +3,14 @@
 #include "funcs.h"
 
 /* ---- new objects ---- */
-enum { FIRST_SHOT = 8 * sizeof(Object), LAST_SHOT = 15 * sizeof(Object) };
-
-/* -> its offset, or -1 */
-static int free_place(void) {
-    for (int at = FIRST_SHOT; at <= (int)LAST_SHOT; at += sizeof(Object))
-        if (!objects[at]) return at;
-    return -1;
-}
-
 /* a copy of this object; X = its offset, A = 0 if there is no room */
 ENTRY(f_7_EC69, .keeps = A | X | ZERO, .scratch = {0x100}) {
-    int at = free_place();
+    int at = free_enemy_slot();
     if (at >= 0) {
         rX = new_object = at;
         *(Object *)&objects[at] = self;
     } else {
-        rX = LAST_SHOT;
+        rX = 15 * sizeof(Object);
     }
     rA = at >= 0;
     NZ(rA);
@@ -28,7 +19,7 @@ ALSO(f_7_EC81)
 
 /* one of type new_type */
 static int shoot(void) {
-    int at = free_place();
+    int at = free_enemy_slot();
     if (at < 0) return 0;
     *(Object *)&objects[at] = self;
     objects[at] = new_type;
@@ -45,7 +36,7 @@ ENTRY(f_7_EC90, .keeps = A | ZERO) {
 
 /* ---- moving, with walls ---- */
 /* -> walls_hit */
-static void move(void) {
+void move(void) {
     walls_hit = 0;
     move_x();
     if (stop_x()) walls_hit = WALL_X;
@@ -73,11 +64,11 @@ ENTRY(f_7_EDFF, .keeps = A | ZERO | NEGATIVE) { move_twice(); result(); }
 ENTRY(f_7_ECC2, .keeps = A | ZERO | NEGATIVE) { move(); bounce(); result(); }
 ENTRY(f_7_ECDE, .keeps = A | ZERO | NEGATIVE) { move_twice(); bounce(); result(); }
 
-/* falling: A = weight; it jumps up from the ground with half of its speed */
+/* falling: it jumps up from the ground with half of its speed */
 #define FASTEST 40
 static u8 limited(u8 speed) { return (s8)speed > FASTEST ? FASTEST : (s8)speed < -FASTEST ? -FASTEST : speed; }
 
-static void fall(u8 weight) {
+int fall(u8 weight) {
     int speed = (s8)self.speed_y + (s8)weight;
     if (speed == (s8)speed) self.speed_y = speed;
     move_twice();
@@ -85,6 +76,7 @@ static void fall(u8 weight) {
     if (walls_hit & WALL_Y) self.speed_y = multiply_signed(self.speed_y, 0x40);
     self.speed_y = limited(self.speed_y);
     self.speed_x = limited(self.speed_x);
+    return walls_hit;
 }
 
 ENTRY(f_7_ECFA, .keeps = A | ZERO | NEGATIVE, .scratch = {0x9B, 0x9C}) { fall(rA); result(); }

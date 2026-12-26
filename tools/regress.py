@@ -48,7 +48,7 @@ def verify_stats(stderr, total):
 
 def c_functions():
     text = "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "src", "*.c")))
-    return set(re.findall(r"^ENTRY\((f_\d+_[0-9A-F]{4})", text, re.M))
+    return set(re.findall(r"^(?:ENTRY|OBJECT)\((f_\d+_[0-9A-F]{4})", text, re.M))
 
 
 def print_stats(total):

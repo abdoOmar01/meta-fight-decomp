@@ -78,12 +78,13 @@ ENTRY(f_7_EF2F, .keeps = A | Y) { rA = sine(rA); }
 ENTRY(f_7_EF0B, .keeps = A | X | Y) { product(cosine(rA), rY); }
 ENTRY(f_7_EF11, .keeps = A | X | Y) { product(sine(rA), rY); }
 
-/* Y = speed in the object's direction */
-ENTRY(f_7_EF17, .keeps = X | Y) {
-    self.speed_x = multiply_signed(cosine(self.direction), rY);
-    product(sine(self.direction), rY);
-    self.speed_y = rA;
+/* so fast in its direction */
+void set_speed(u8 speed) {
+    self.speed_x = multiply_signed(cosine(self.direction), speed);
+    self.speed_y = multiply_signed(sine(self.direction), speed);
 }
+
+ENTRY(f_7_EF17, .keeps = X | Y, .scratch = {0x9B, 0x9C}) { set_speed(rY); rX = 0; }
 
 /* ---- small things ---- */
 u8 next_random(void) { return random = random * 5 - 1; }
@@ -110,15 +111,20 @@ ENTRY(f_7_F40B, .keeps = A | Y) {
 /* the flag says whether A is negative */
 ENTRY(f_7_F434, .keeps = A | X | Y) { if (fN) rA = -rA; }
 
-/* the variable at X may not go beyond -A..A */
+/* the speed may not go beyond -most..most */
+void limit(u8 *speed, u8 most) {
+    if (*speed & 0x80) {
+        most = -most;
+        if (most >= *speed) *speed = most;
+    } else if (most < *speed) {
+        *speed = most;
+    }
+}
+
 ENTRY(f_7_F43C, .keeps = A | X | Y) {
     rY = ram[rX];
-    if (rY & 0x80) {
-        rA = -rA;
-        if (rA >= rY) ram[rX] = rA;
-    } else if (rA < rY) {
-        ram[rX] = rA;
-    }
+    limit(&ram[rX], rA);
+    if (rY & 0x80) rA = -rA;
 }
 
 ENTRY(f_7_F468, .keeps = A | X | Y | CARRY | ZERO | NEGATIVE) {

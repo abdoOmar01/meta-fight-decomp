@@ -143,6 +143,10 @@ static void collect(result_t *r) {
 #define RANDOM 0x13
 static int is_clock(int a) { return a == RANDOM; }
 
+/* temporaries of the sound driver, which runs in the frame interrupt and so at any
+ * moment; also its stack: the C version keeps other sums of the same addresses there */
+static int is_sound_temp(int a) { return (a >= 0xE1 && a <= 0xE8 && a != 0xE7) || a == 0x7FF || (a >= 0x180 && a < 0x180 + 81); }
+
 static int is_scratch(const entry_t *e, int a) {
     if (a < 0x100)
         for (size_t i = 0; i < sizeof e->scratch / sizeof *e->scratch; i++)
@@ -162,7 +166,7 @@ static int compare(const entry_t *e, const result_t *o, const result_t *c) {
     int s = o->reg[7];
     for (int a = 0; a < (int)sizeof o->ram; a++) {
         if (a >= 0x100 && a <= 0x100 + s) continue;         /* dead stack */
-        if (o->ram[a] != c->ram[a] && !is_scratch(e, a) && !(e->ignored && e->ignored(o->ram, a)) && !(timed && is_clock(a))) DIFFER(" $%04X=%02X/%02X", a, o->ram[a], c->ram[a]);
+        if (o->ram[a] != c->ram[a] && !is_scratch(e, a) && !is_sound_temp(a) && !(e->ignored && e->ignored(o->ram, a)) && !(timed && is_clock(a))) DIFFER(" $%04X=%02X/%02X", a, o->ram[a], c->ram[a]);
     }
     size_t ppu_size = timed ? PPU_MEMORY : o->ppu_size;
     for (size_t i = 0; i < ppu_size; i++)

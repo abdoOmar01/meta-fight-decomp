@@ -52,14 +52,38 @@ typedef struct {
 
 #define SLOTS 18
 
+/* types of the side view */
+enum {
+    TYPE_APPEARING = 1, TYPE_WAITING, TYPE_TANK, TYPE_TANK_EXPLODES,
+    TYPE_TANK_DIVES = 0x08, TYPE_TANK_CORNER, TYPE_TANK_DOOR_RIGHT = 0x0D, TYPE_TANK_DOOR_LEFT = 0x10,
+    TYPE_GUN = 0x13, TYPE_MISSILE = 0x15, TYPE_THUNDER = 0x17, TYPE_THREE_WAY = 0x19,
+    TYPE_PILOT = 0x1B, TYPE_PILOT_DIES, TYPE_PILOT_BOARDS, TYPE_PILOT_DOOR_RIGHT, TYPE_PILOT_DOOR_LEFT = 0x21,
+    TYPE_PILOT_SHOT = 0x2A, TYPE_ITEM = 0x35, TYPE_PUFF = 0x4B, TYPE_BURST = 0x4D,
+    FIRST_ENEMY_TYPE = 0x54, TYPE_HATCHED = 0x63,
+};
+
+/* where the player has left the tank */
+#define parked_x (*(u16_t *)&parked_tank[0])
+#define parked_y (*(u16_t *)&parked_tank[2])
+#define parked_area parked_tank[4]
+#define parked_direction parked_tank[5]
+
+static inline void set_x(u8 within_block) { self.x = (self.x & 0xFF00) | within_block; }
+static inline void set_y(u8 within_block) { self.y = (self.y & 0xFF00) | within_block; }
+
 /* zero page temporaries of the original, for .scratch */
 #define TEMPS 0x100, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F
+#define OBJECT_TEMPS TEMPS, 0x9B, 0x9C
+/* The code of an object: called for one of its types, only to draw it or also to move it. */
+#define OBJECT(fn) ENTRY(fn, .scratch = {OBJECT_TEMPS})
 /* ...where it keeps its place in the unpacked map */
 #define MAP_TEMPS 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38
 
 /* ---- game.c ---- */
-enum { MODE_EDITOR = 1, MODE_BOSS = 2 };                /* game_mode */
-enum { HAS_HOVER = 4 };                                 /* equipment */
+enum { MODE_EDITOR = 1, MODE_BOSS = 2, MODE_DYING = 8 };        /* game_mode */
+enum { HAS_GUN_2 = 1, HAS_GUN_3 = 2, HAS_HOVER = 4, HAS_KEY = 8 };                      /* equipment */
+enum { CAN_HOVER = 1, CAN_DIVE = 2, UP_WALLS = 4, UP_CEILINGS = 8 };                    /* upgrades */
+enum { MISSILES, THUNDER, THREE_WAY };                                                  /* weapon */
 #define SIDE_VIEW (area & 8)
 void load_object(void);                 /* the one at object_offset -> self */
 void store_object(void);
@@ -89,6 +113,23 @@ void run_editor(void);
 
 /* ---- objects.c ---- */
 void clear_objects(void);
+int free_slot(int first, int last);     /* -> its offset in objects, or -1 */
+int free_enemy_slot(void);
+int add_object(u8 type);                /* where this one is -> offset or -1 */
+void copy_to(u8 offset);                /* all but the type */
+void remove_object(void);
+void remove_enemy(void);                /* ...and it does not come back soon */
+void let_go(void);                      /* ...but this one does */
+void wait_outside(void);                /* until it comes into the picture */
+void clear_shots(void);
+u8 place_shot(u8 power);                /* this object does damage -> b7: it has hit something, b0-6 ... that does damage */
+void forget_shot(void);
+void remove_shot(void);
+int touches_shot(u8 mark);              /* not 0: the shot is used up, and gets damage itself */
+int hit_by_shot(u8 mark);               /* ...and this object loses energy */
+int touches_player(u8 power);
+void aim(u8 from_x, u8 from_y, u8 to_x, u8 to_y);       /* -> speed */
+u8 quarter(u8 dx, u8 dy);               /* in which direction is that? */
 void forget_enemies(void);              /* those that were killed can come back */
 void read_direction(void);              /* pad_direction */
 
@@ -102,6 +143,13 @@ void centre_camera(void);
 u8 block_index(void);
 void change_block(u8 attr);
 void remove_block(void);
+void clear_block(void);                 /* if it is solid */
+int is_door(u8 attr);
+int is_door_below(u8 attr);
+int is_ladder(u8 attr);
+int in_water(u8 attr);                  /* deadly water takes all energy */
+void follow_camera(void);
+int glide(void);                        /* -> it is still moving */
 
 /* ---- move.c ---- */
 int stop_x(void);                       /* -> it touches a wall */
@@ -110,10 +158,39 @@ void move_x(void);                      /* by its speed */
 void move_y(void);
 void move_x_twice(void);
 void move_y_twice(void);
+void slow_down(void);
+static inline void set_reach(u8 x, u8 y) { reach_x = x; reach_y = y; }
+
+/* ---- motion.c ---- */
 enum { WALL_X = 0x80, WALL_Y = 0x40 };  /* walls_hit */
+void move(void);                        /* -> walls_hit */
+int fall(u8 weight);
+
+/* ---- pilot.c, tank.c, weapons.c ---- */
+void align_camera(void);
+int leave_tank(void);
+u8 on_ice(void);
+void draw_tank(void);
+void fire(void);
+void small_explosion(void);
+void big_explosion(void);
+void loud_explosion(void);
+
+/* ---- side_common.c ---- */
+void begin_enemy(u8 kind);
+int enemy_dies(u8 kind);
+void destroy_enemy(void);
+void destroy_child(void);
+void leave_item(u8 chance);
+int add_at_edge(u8 speed);
+void stay_in_water(void);
+int player_is_left(void);
 
 /* ---- sound.c ---- */
+#define SOUND_BANK 5
 void play_sound(u8 number);
+void sound_frame(void);
+void silence(void);
 void stop_sound(void);
 void play_area_music(void);
 
@@ -122,6 +199,8 @@ u8 multiply(u8 a, u8 b);                /* a * b / 256, nearly */
 u8 multiply_signed(u8 a, u8 b);         /* a has a sign; a * b / 128 */
 u8 sine(u8 angle);                      /* -127..127 */
 u8 cosine(u8 angle);
+void limit(u8 *speed, u8 most);
+void set_speed(u8 speed);                /* in the object's direction */
 u8 next_random(void);
 u8 to_bcd(u8 n);
 
@@ -150,6 +229,7 @@ void draw_shape(u8 number);
 void draw_shape_of(u8 number);          /* ...in the table at source */
 void draw_text(void);
 void draw_hex(u8 n);
+int visible(u8 width, u8 height);       /* -> find_on_screen for an object of this size */
 int find_on_screen(void);               /* -> it is visible */
 
 /* ---- system.c ---- */

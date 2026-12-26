@@ -154,6 +154,12 @@ int find_on_screen(void) {
     return visible;
 }
 
+int visible(u8 width, u8 height) {
+    object_width = width;
+    object_height = height;
+    return find_on_screen();
+}
+
 /* callers checked: none uses the temporary */
 ENTRY(f_7_F7F9, .keeps = A | X | Y | ZERO | NEGATIVE, .scratch = {0x100}) {
     rA = find_on_screen() ? 0 : 0xFF;

@@ -57,7 +57,7 @@ def fname(loc):
 
 
 def find_overrides(srcdir):
-    pat = re.compile(r"^ENTRY\(f_(\d+)_([0-9A-F]{4})\b", re.M)
+    pat = re.compile(r"^(?:ENTRY|OBJECT)\(f_(\d+)_([0-9A-F]{4})\b", re.M)
     found = set()
     for p in glob.glob(os.path.join(srcdir, "*.c")):
         for m in pat.finditer(open(p).read()):

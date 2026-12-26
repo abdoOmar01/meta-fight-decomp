@@ -77,7 +77,7 @@ void centre_camera(void) {
 ENTRY(f_7_CB34, .scratch = {CAMERA_TEMPS}) { centre_camera(); }
 
 /* the object may move 7-9 blocks from the left edge and 5-10 from the top */
-ENTRY(f_7_CB5F, .scratch = {CAMERA_TEMPS}) {
+void follow_camera(void) {
     u8 old_x = camera_x >> 8, old_y = camera_y >> 8;
     u8 x = (u16)(self.x - camera_x) >> 8 & 0x7F, y = (u16)(self.y - camera_y) >> 8 & 0x7F;
     if (x >= 9) camera_x = self.x - 0x900;
@@ -86,6 +86,8 @@ ENTRY(f_7_CB5F, .scratch = {CAMERA_TEMPS}) {
     else if (y < 5) camera_y = self.y - 0x500;
     settle_camera(old_x, old_y);
 }
+
+ENTRY(f_7_CB5F, .scratch = {CAMERA_TEMPS}) { follow_camera(); }
 
 /* ---- going through a door ---- */
 /* The camera glides to where it rests on the object's screen. -> it is still moving */
@@ -121,12 +123,12 @@ static int glide_x(void) {
     return 1;
 }
 
-ENTRY(f_7_CCA8, .keeps = A | X | Y | ZERO) {
+int glide(void) {
     int moving = glide_y();
-    moving |= glide_x();
-    rA = moving ? 0xFF : 0;
-    NZ(rA);
+    return glide_x() | moving;
 }
+
+ENTRY(f_7_CCA8, .keeps = A | X | Y | ZERO) { rA = glide() ? 0xFF : 0; NZ(rA); }
 ALSO(f_7_CCB3, f_7_CCF1)
 
 /* ---- blocks ---- */
@@ -168,25 +170,37 @@ void remove_block(void) {
 #define DRAW_TEMPS 0x100, 0x01, 0x02, 0x03
 ENTRY(f_7_CDA0, .scratch = {DRAW_TEMPS}) { change_block(rA); }
 ENTRY(f_7_CDB7, .scratch = {DRAW_TEMPS}) { remove_block(); }
-ENTRY(f_7_CDE1, .scratch = {DRAW_TEMPS}) { if (blocks[self.block] & SOLID) remove_block(); }
+void clear_block(void) { if (blocks[self.block] & SOLID) remove_block(); }
+ENTRY(f_7_CDE1, .scratch = {DRAW_TEMPS}) { clear_block(); }
 
 /* Tests of an attribute in A: 0 = yes, $FF = no */
 static void answer(int yes) { rA = yes ? 0 : 0xFF; NZ(rA); }
-#define PASSABLE (rA < SOLID_SPECIAL)
+#define PASSABLE(attr) ((attr) < SOLID_SPECIAL)
 
-ENTRY(f_7_D112, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(PASSABLE && rA & 0x08); }              /* door */
-ENTRY(f_7_D120, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(PASSABLE && (rA & 0x0C) == 0x08); }
-ENTRY(f_7_D15D, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(PASSABLE && rA & 0x20); }              /* ladder */
-ENTRY(f_7_C072, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(PASSABLE && (rA & 0x3C) == 0x04); }
-ENTRY(f_7_C06C, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(!PASSABLE); }
+int is_door(u8 attr) { return PASSABLE(attr) && attr & 0x08; }
+int is_door_below(u8 attr) { return PASSABLE(attr) && (attr & 0x0C) == 0x08; }
+int is_ladder(u8 attr) { return PASSABLE(attr) && attr & 0x20; }
+
+
+ENTRY(f_7_D112, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(is_door(rA)); }
+ENTRY(f_7_D120, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(is_door_below(rA)); }
+ENTRY(f_7_D15D, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(is_ladder(rA)); }
+ENTRY(f_7_C072, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(PASSABLE(rA) && (rA & 0x3C) == 0x04); }
+ENTRY(f_7_C06C, .keeps = A | X | Y | ZERO | NEGATIVE) { answer(!PASSABLE(rA)); }
 ENTRY(f_7_C078, .keeps = A | X | Y | ZERO | NEGATIVE) { answer((rA & 0x14) == 0x14); }
 
 /* water; in some of it one dies at once, except in area 5 */
+int in_water(u8 attr) {
+    int deadly = attr & 0x04;
+    if (!(attr & 0x10) || (deadly && area == 5)) return 0;
+    if (deadly) self.health = 0;
+    return 1;
+}
+
 ENTRY(f_7_D130, .keeps = A | X | Y | ZERO | NEGATIVE) {
-    int water = rA & 0x10, deadly = rA & 0x04;
-    rX = 0xFF;
-    if (water && deadly && area != 5) self.health = rX = 0;
-    answer(water && !(deadly && area == 5));
+    int water = in_water(rA);
+    rX = water && rA & 0x04 ? 0 : 0xFF;
+    answer(water);
 }
 
 /* ---- start ---- */

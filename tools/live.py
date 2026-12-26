@@ -328,7 +328,7 @@ def expand(text):
 def entries():
     for p in sorted(glob.glob(os.path.join(ROOT, "src", "*.c"))):
         text = expand(open(p, encoding="utf-8").read())
-        for m in re.finditer(r"^ENTRY\(f_(\d+)_([0-9A-F]{4})([^{]*(?:\{[^}]*\})?[^{]*)\{", text, re.M):
+        for m in re.finditer(r"^(?:ENTRY|OBJECT)\(f_(\d+)_([0-9A-F]{4})([^{]*(?:\{[^}]*\})?[^{]*)\{", text, re.M):
             head = m.group(3)
             keeps = re.search(r"\.keeps\s*=\s*([A-Z_| ]+)", head)
             scratch = re.search(r"\.scratch\s*=\s*\{([^}]*)\}", head)
@@ -345,7 +345,7 @@ def c_registers():
     out = {}
     for p in glob.glob(os.path.join(ROOT, "src", "*.c")):
         text = open(p, encoding="utf-8").read()
-        for m in re.finditer(r"^ENTRY\(f_(\d+)_([0-9A-F]{4}).*?\)\s*\{(.*?)(?:\}\n(?=\n|ENTRY|ALSO|/|static)|\Z)", text, re.M | re.S):
+        for m in re.finditer(r"^(?:ENTRY|OBJECT)\(f_(\d+)_([0-9A-F]{4}).*?\)\s*\{(.*?)(?:\}\n(?=\n|ENTRY|OBJECT|ALSO|/|static)|\Z)", text, re.M | re.S):
             bits = 0
             for n in re.findall(r"\b(r[AXY]|f[CZN])\b(?!\s*=[^=])", m.group(3)):
                 bits |= names[n]
@@ -356,7 +356,7 @@ def c_registers():
 def replaced():
     """functions with a C version, and those named in ALSO(...)"""
     text = "\n".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "src", "*.c")))
-    out = [(int(b), int(a, 16)) for b, a in re.findall(r"^ENTRY\(f_(\d+)_([0-9A-F]{4})", text, re.M)]
+    out = [(int(b), int(a, 16)) for b, a in re.findall(r"^(?:ENTRY|OBJECT)\(f_(\d+)_([0-9A-F]{4})", text, re.M)]
     for m in re.finditer(r"^ALSO\(([^)]*)\)", text, re.M):
         out += [(int(b), int(a, 16)) for b, a in re.findall(r"f_(\d+)_([0-9A-F]{4})", m.group(1))]
     return out

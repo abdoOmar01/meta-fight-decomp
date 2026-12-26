@@ -47,10 +47,12 @@ ENTRY(f_7_D55D) { self.y += 0x100; self.block += ROW; }
 ENTRY(f_7_D567) { self.y -= 0x100; self.block -= ROW; }
 
 /* slower by $10; an upward speed stays as it is */
-ENTRY(f_7_D010, .keeps = X | Y) {
+void slow_down(void) {
     self.speed_x += self.speed_x & 0x80 ? 0x10 : -0x10;
     if (!(self.speed_y & 0x80)) self.speed_y -= 0x10;
 }
+
+ENTRY(f_7_D010, .keeps = X | Y) { slow_down(); }
 
 /* ---- walls, for objects smaller than a block ---- */
 /* reach_x and reach_y: from its middle to its sides. An object that touches a

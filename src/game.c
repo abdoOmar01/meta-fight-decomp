@@ -24,7 +24,7 @@ void run_object(void) {
     call_6502(source);
 }
 
-ENTRY(f_7_C8EC, .scratch = {TEMPS, 0x9B, 0x9C}) { run_object(); }
+ENTRY(f_7_C8EC, .scratch = {OBJECT_TEMPS}) { run_object(); }
 
 static void run_objects(void) {
     object_offset = 0;
@@ -41,7 +41,7 @@ static void run_objects(void) {
     self.blink = 0;
 }
 
-ENTRY(f_7_C8B9, .scratch = {TEMPS, 0x9B, 0x9C}) { run_objects(); }
+ENTRY(f_7_C8B9, .scratch = {OBJECT_TEMPS}) { run_objects(); }
 
 /* Which block is each of them in? (The original goes one slot too far.) */
 ENTRY(f_7_C91E) {
@@ -56,7 +56,8 @@ ENTRY(f_7_C91E) {
 }
 
 /* ---- checkpoint: where the game goes on after a death ---- */
-static const u8 saved_place[6] = {0, 1, 2, 3, 5, 4};    /* of each item in saved_items */
+/* the last two of the parked tank's variables have changed places */
+static u8 *saved_byte(int i) { return &saved_tank[i == 4 ? 5 : i == 5 ? 4 : i]; }
 
 void save_checkpoint(void) {
     saved_x = self.x;
@@ -64,7 +65,7 @@ void save_checkpoint(void) {
     saved_area = area;
     saved_kind = player_kind;
     saved_type = self.type;
-    for (int i = 0; i < 6; i++) saved_items[saved_place[i]] = items[i];
+    for (int i = 0; i < 6; i++) *saved_byte(i) = parked_tank[i];
 }
 
 void restore_checkpoint(void) {
@@ -73,7 +74,7 @@ void restore_checkpoint(void) {
     area = saved_area;
     player_kind = saved_kind;
     self.type = saved_type;
-    for (int i = 0; i < 6; i++) items[i] = saved_items[saved_place[i]];
+    for (int i = 0; i < 6; i++) parked_tank[i] = *saved_byte(i);
 }
 
 ENTRY(f_7_C4BF, .keeps = X | Y) { save_checkpoint(); }

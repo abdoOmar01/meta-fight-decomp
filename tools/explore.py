@@ -70,7 +70,7 @@ def run(exe, spot, seed, frames, folder, diff, wide, verify):
            "--replay", base + ".txt", "-v"] + rooms.warp(area, x, y, START + 5, rng.random() < .3).split()
     at = "@%d-%d" % (START + SETTLED, START + SETTLED)
     cmd += ["--poke", "3FC=%X" % rng.choice([0, 0xFF, 0xFF, rng.randrange(256)]) + at, "--poke", "92=%X" % rng.randrange(256) + at, "--poke", "C3=FF" + at]
-    for item in range(0x3D0, 0x3D6):
+    for item in range(0x6F0, 0x6F3):        # ammunition
         cmd += ["--poke", "%X=%X" % (item, rng.choice([0, 9, 99])) + at]
     if rng.random() < .75:
         cmd += ["--poke", "40D=FF@%d-999999" % (START + SETTLED)]         # health
