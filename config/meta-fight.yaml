@@ -48,6 +48,7 @@ hooks:
   "7:F7F9": hook_visible               # where on the screen is the object?
   "7:F82B": hook_visible_high
   "7:F837": hook_visible_edge
+  "7:F844": hook_visible_rows
   "7:D683": hook_shot_placed           # the player and shots note their places
   "7:D5D2": hook_hit_shot              # does a shot hit this object?
   "7:D622": hook_hit_player            # does it touch the player?
@@ -58,6 +59,11 @@ hooks:
   "7:EEA6": hook_distance_2            # ...in 2 pixels
   "7:CA2B": hook_create_column         # is an enemy of the area's list near enough?
   "7:CA3B": hook_create_row
+  "7:CB29": hook_forget                # all may come again
+  "6:A2BA": hook_from_edge             # an enemy comes in at the left or right edge
+  "3:ABDB": hook_from_edge
+  "3:B1EA": hook_from_left
+  "3:AC90": hook_from_above
   "7:CA55": hook_create                # it is created
   "7:CA70": hook_none_left             # ...or not: there is no object left
   "7:CA79": hook_none_left_mark

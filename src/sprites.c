@@ -146,8 +146,12 @@ int find_on_screen(void) {
     if (visible) {
         fC = (u8)(screen_x + object_width / 2) >= object_width;
         hook_visible_edge();
-        int half = object_height / 2, top = screen_y - half, bottom = top + object_height;
-        visible = fC && half && top >= 12 && bottom < 228;
+        visible = fC;
+        int half = object_height / 2, top = screen_y - half;
+        fC = half && top >= 0;
+        rA = top;
+        hook_visible_rows();
+        visible = visible && fC && rA >= 12 && rA + object_height < 228;
     }
     screen_x -= 4;
     screen_y -= half_height();

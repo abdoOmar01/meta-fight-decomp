@@ -68,6 +68,8 @@ int add_at_edge(u8 speed) {
     if (right) speed = -speed;
     ram[6] = speed;
     o->x = camera_x + (right ? 15 : 1) * 0x100;
+    rX = at;
+    hook_from_edge();
     o->speed_x = speed;
     return 1;
 }

@@ -92,6 +92,7 @@ void wait_outside(void) {
 ENTRY(f_7_D6D2, .keeps = X | Y) { wait_outside(); rX = object_slot; }
 
 void forget_enemies(void) {
+    hook_forget();
     for (int i = 0; i < 10; i++) active_entries[i] = NO_ENTRY;
     for (int i = 0; i < HISTORY; i++) killed[i] = NO_ENTRY;
 }

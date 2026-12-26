@@ -22,7 +22,8 @@ built without it. A finished exe contains data from your ROM, so please don't sh
   shape the window has, up to 8:3. Only the boss fights stay as wide as they were: their arena is one old screen.
 - **Scenery beside the rooms.** Where a wall ends the room, the landscape goes on as decoration, put together from the
   way the area's own blocks fit each other. The title and the story continue in the same way.
-- **Enemies come from the edge of the wide picture**, not out of nowhere in the middle of it.
+- **Enemies come from the edge of the wide picture**, on all four sides, and not out of nowhere in the middle of it.
+  One that went away comes back only when the place where it begins is out of sight.
 - **No flicker.** The limits of 64 sprites, and 8 per line, are gone. Blinking that the game does on purpose stays.
 - **No slowdown** when much is going on.
 - **No wrong columns.** In some rooms the original leaves stray blocks behind when the picture moves.
@@ -101,6 +102,7 @@ build/cmake/meta-fight.exe --headless --replay tests/replays/stage.txt --frames 
 python tools/explore.py --diff --frames 500        # recompiled code against the interpreter
 python tools/explore.py --wide 426 --frames 600    # the wide picture, on every screen
 python tools/flicker.py                            # does anything vanish for a moment?
+python tools/appear.py                             # does an enemy appear suddenly inside the picture?
 python tools/regress.py --diff                     # 28 fixed cases against stored logs and the interpreter
 python tools/gallery.py build/gallery.png          # one picture of every room
 python tools/asm.py                                # does the disassembly still build the same ROM?

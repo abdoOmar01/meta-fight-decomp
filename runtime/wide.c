@@ -12,6 +12,7 @@
  * Positions are pixels. The world is a ring of 2048x2048 of them. "at" is the
  * distance from the left edge of the wide picture to that of the original one.
  */
+#include <stdlib.h>
 #include <string.h>
 #include "nes.h"
 #include "runtime.h"
@@ -42,6 +43,7 @@ long wide_frames, wide_late;    /* pictures of rooms; those for which the game w
 #define SPRITE_X 0x3E
 #define SPRITE_Y 0x3F
 #define WIDTH 0x40              /* of the object */
+#define HEIGHT 0x41
 #define TYPE 0x46               /* the object that is being moved */
 #define POS_X 0x48
 #define POS_Y 0x4A
@@ -49,6 +51,7 @@ long wide_frames, wide_late;    /* pictures of rooms; those for which the game w
 #define SLOT 0x57
 #define MODE 0xC5               /* b0 editor, b1 fight with a boss */
 #define KILLED 0xC6
+#define NEXT_ENTRY 0x8E         /* of the area's list */
 #define LIST_INDEX 0xF8         /* per slot: its number in the area's list */
 #define OBJECTS 0x400           /* 18 of 14 bytes */
 #define OBJECT_SIZE 14
@@ -227,32 +230,41 @@ typedef struct {
     int16_t x, y;               /* in the original picture; y = first line */
     uint8_t tile, attr, object;
     uint8_t gauge;              /* x counts from the left edge of the wide picture */
+    uint8_t behind_wall;        /* of an object that came from there: the part outside the room is not seen */
 } sprite_t;
 #define MAX_SPRITES 512
 #define NO_OBJECT 18
 typedef struct { int count; sprite_t s[MAX_SPRITES]; } list_t;
 static list_t making, shown;
 
-static int object_x;            /* the full value of SPRITE_X as the game set it for this object */
+static int object_x, object_y;  /* the full values of SPRITE_X, SPRITE_Y as the game set them for this object */
 static int object_known;
 static int in_gauge;
-static struct { int from, x; } marks[8];        /* an object can be drawn from more than one place */
+static struct { int from, x, y; } marks[8];        /* an object can be drawn from more than one place */
 static int mark_count;
+#define ANY_TYPE 0xFF
+static uint8_t from_edge[18];   /* type of an object that came in at the edge; ANY_TYPE = just created */
 
 /* the full value of a coordinate near the present object */
 static int full_x(uint8_t x) { return object_known ? object_x + (int8_t)(x - (uint8_t)object_x) : x; }
+static int full_y(uint8_t y) { return object_known ? object_y + (int8_t)(y - (uint8_t)object_y) : y; }
 
 static void to_list(void) {
-    int m = 0, known = object_known || mark_count;
+    int m = 0, known = object_known || mark_count, slot = ram[SLOT];
+    if (slot < 18 && from_edge[slot] == ANY_TYPE) from_edge[slot] = ram[TYPE];
+    int from_wall = slot < 18 && ram[TYPE] && from_edge[slot] == ram[TYPE];
     for (int i = 0; i < ram[SPRITES]; i += 4) {
         const uint8_t *o = ram + 0x600 + i;
         while (m + 1 < mark_count && marks[m + 1].from <= i) m++;
-        int x = o[3];
-        if (known && mark_count) x = marks[m].x + (int8_t)(x - (uint8_t)marks[m].x);
-        if (o[0] >= 0xEF || making.count >= MAX_SPRITES) continue;
-        making.s[making.count++] = (sprite_t){x, o[0] + 1, o[1], o[2], in_gauge || !known ? NO_OBJECT : ram[SLOT], in_gauge};
+        int x = o[3], y = o[0];
+        if (known && mark_count) {
+            x = marks[m].x + (int8_t)(x - (uint8_t)marks[m].x);
+            y = marks[m].y + (int8_t)(y - (uint8_t)marks[m].y);
+        }
+        if (y <= -17 || y >= 0xEF || making.count >= MAX_SPRITES) continue;
+        making.s[making.count++] = (sprite_t){x, y + 1, o[1], o[2], in_gauge || !known ? NO_OBJECT : slot, in_gauge, from_wall};
     }
-    if (mark_count) { marks[0].x = marks[mark_count - 1].x; marks[0].from = 0; mark_count = 1; }
+    if (mark_count) { marks[0] = marks[mark_count - 1]; marks[0].from = 0; mark_count = 1; }
 }
 void hook_sprites_copied(void) { if (!suspended) to_list(); }
 void hook_gauge(void) { if (!suspended) { in_gauge = 1; object_known = mark_count = 0; } }
@@ -266,19 +278,31 @@ void wide_oam_dma(uint8_t page) {
     }
 }
 
-/* --sprite-log: frame; object:type:number of sprites drawn / number the NES would show */
+/* --sprite-log: frame, then for each object slot:type:sprites drawn/sprites the NES would show:
+ * how far it is inside the picture,x,y */
 static void log_sprites(void) {
+    int at = map.area ? place_now() : 0, inside[19], left[19], top[19];
+    for (int i = 0; i < 19; i++) inside[i] = -999, left[i] = top[i] = 9999;
     int all[19] = {0}, nes[19] = {0}, line[NES_H + 32] = {0}, height = ram[0xFF] & 0x20 ? 16 : 8;
-    for (int k = 0; k < shown.count; k++) all[shown.s[k].object]++;
+    for (int k = 0; k < shown.count; k++) {
+        const sprite_t *s = &shown.s[k];
+        int x = s->x + at, i = s->object, d = x < wide_width - 8 - x ? x : wide_width - 8 - x;
+        if (s->y < d) d = s->y;
+        if (NES_H - 8 - s->y < d) d = NES_H - 8 - s->y;
+        if (d > -8) all[i]++;
+        if (d > inside[i]) inside[i] = d;
+        if (x < left[i]) left[i] = x;
+        if (s->y < top[i]) top[i] = s->y;
+    }
     for (int k = 0; k < shown.count && k < 64; k++) {
         const sprite_t *s = &shown.s[(ram[FRAMES] & 1) && shown.count <= 64 ? shown.count - 1 - k : k];
         int hidden = 0;
-        for (int r = 0; r < height; r++) hidden += line[s->y + r]++ >= 8;
+        for (int r = s->y < 0 ? -s->y : 0; r < height; r++) hidden += line[s->y + r]++ >= 8;
         nes[s->object] += !hidden;
     }
     fprintf(wide_sprite_log, "%ld", frame_no);
     for (int i = 0; i < 18; i++)
-        if (ram[OBJECTS + i * OBJECT_SIZE]) fprintf(wide_sprite_log, " %d:%02X:%d/%d", i, ram[OBJECTS + i * OBJECT_SIZE], all[i], nes[i]);
+        if (ram[OBJECTS + i * OBJECT_SIZE]) fprintf(wide_sprite_log, " %d:%02X:%d/%d:%d,%d,%d", i, ram[OBJECTS + i * OBJECT_SIZE], all[i], nes[i], inside[i], left[i], top[i]);
     fputc('\n', wide_sprite_log);
 }
 
@@ -292,6 +316,12 @@ static void draw_sprites(const uint8_t *bg, int at, uint32_t (*colors)[32]) {
         if (s->gauge != (i < 0)) continue;      /* the gauge is in front */
         int left = s->x + (s->gauge ? 0 : at);
         if (left <= -8 || left >= wide_width) continue;
+        int from = 0, to_x = wide_width;
+        if (s->behind_wall) {
+            row_t r = row_at(camera_x(), row_of(camera_y() + s->y + 8));
+            if (from < r.left + at) from = r.left + at;
+            if (to_x > r.right + at) to_x = r.right + at;
+        }
         for (int row = 0; row < 16; row++) {
             int y = s->y + row;
             if (y < 0 || y >= NES_H || !(f->line_mask[y] & 0x10)) continue;
@@ -305,7 +335,7 @@ static void draw_sprites(const uint8_t *bg, int at, uint32_t (*colors)[32]) {
             if (!(lo | hi)) continue;
             for (int b = 0; b < 8; b++) {
                 int x = left + b;
-                if (x < 0 || x >= wide_width) continue;
+                if (x < from || x >= to_x) continue;
                 int bit = (s->attr & 0x40) ? b : 7 - b;
                 int p = (lo >> bit & 1) | (hi >> bit & 1) << 1;
                 size_t to = (size_t)y * wide_width + x;
@@ -319,7 +349,7 @@ static void draw_sprites(const uint8_t *bg, int at, uint32_t (*colors)[32]) {
 }
 
 /* ---- objects outside the original picture ---- */
-static int16_t shot_x[6];       /* player and shots: full value of what the game keeps at $7C, $7F... */
+static int16_t shot_x[6], shot_y[6];    /* player and shots: full values of what the game keeps at $7C, $7F... */
 
 /* $0500 holds the attributes of only the 17x15 blocks around the picture, in a
  * ring. While an object is moved we put there those around the object. */
@@ -406,40 +436,46 @@ static int in_picture;
 void hook_visible(void) {
     if (suspended) return;
     int x = (int16_t)((ram16(POS_X) - ram16(CAMERA_X)) << 1) >> 5, half = ram[WIDTH] / 2;
+    int y = (int16_t)((ram16(POS_Y) - ram16(CAMERA_Y)) << 1) >> 5, half_y = ram[HEIGHT] / 2;
     object_known = !(ram[MODE] & 3);
     object_x = x - 4;
+    object_y = y - (ram[0xFF] & 0x20 ? 9 : 5);
     if (mark_count == 8) mark_count--;
-    if (object_known) { marks[mark_count].from = ram[SPRITES]; marks[mark_count++].x = object_x; }
-    in_picture = widened() && (!ram[SLOT] || in_view(x - half, x + half, ram16(POS_Y) >> 4));
+    if (object_known) { marks[mark_count].from = ram[SPRITES]; marks[mark_count].y = object_y; marks[mark_count++].x = object_x; }
+    in_picture = widened() && y + half_y > 0 && y - half_y < NES_H && (!ram[SLOT] || in_view(x - half, x + half, ram16(POS_Y) >> 4));
 }
 /* A = higher bits of the distance, of y or x; 0 = in the picture */
 void hook_visible_high(void) {
     if (!widened()) return;
-    int y = (int16_t)((ram16(POS_Y) - ram16(CAMERA_Y)) << 1) >> 5;
-    rA = (y >> 8 & 7) || !in_picture;
+    rA = !in_picture;
 }
 /* C = not too near to the left or right edge */
 void hook_visible_edge(void) { if (widened()) fC = 1; }
+/* C, A = its upper edge is in the picture, and where. The original shows an object only when all of it
+ * is at least 12 pixels inside, as sprites cannot be cut off at the top; ours can. */
+void hook_visible_rows(void) { if (widened()) fC = 1, rA = 12; }
 
 void hook_shot_placed(void) {   /* the object takes its place in the list at $7C */
-    if (!suspended && ram[SLOT] < 6) shot_x[ram[SLOT]] = full_x(ram[SPRITE_X]);
+    if (suspended || ram[SLOT] >= 6) return;
+    shot_x[ram[SLOT]] = full_x(ram[SPRITE_X]);
+    shot_y[ram[SLOT]] = full_y(ram[SPRITE_Y]);
 }
 /* A = distance of a shot from the object's left edge; Z or not C = hit */
 static void hit(int shot) {
     if (!widened()) return;
     int d = shot_x[shot] - (full_x(ram[SPRITE_X]) - ram[WIDTH] / 2);
-    if (d < 0 || d > ram[WIDTH]) fC = 1, fZ = 0;
+    if (d < 0 || d > ram[WIDTH] || abs(shot_y[shot] - full_y(ram[SPRITE_Y])) >= 128) fC = 1, fZ = 0;
 }
 void hook_hit_shot(void) { if (rX < 18) hit(rX / 3); }
 void hook_hit_player(void) { hit(0); }
 
 /* An enemy aims: its place is at $00, that of the player at $02, 8 bits each. */
 void hook_aim(void) {
-    if (!widened() || (object_x >= 0 && object_x < 256)) return;
+    if (!widened() || (object_x >= 0 && object_x < 256 && object_y >= 0 && object_y < 256)) return;
     ram[0] = (object_x + 256) / 4;
-    ram[1] /= 4;
+    ram[1] = (object_y + 256) / 4;
     ram[2] = (shot_x[0] + 256) / 4;
-    ram[3] /= 4;
+    ram[3] = (shot_y[0] + 256) / 4;
 }
 /* A = distance to the player in pixels, or in 2 pixels, cut to 8 bits */
 static void distance(int unit) {
@@ -463,16 +499,32 @@ static int far_away(int bx, int by) {
     return d < 0 ? 0 : d / 16 + 1;
 }
 
+/* An enemy that went away comes back only when the place where it begins is no longer seen:
+ * otherwise it would appear there out of nothing. For each entry of the list: it was created since then,
+ * or there was no room for it. */
+static uint8_t came[256];
+#define ENEMIES 0x20            /* types in the list from here on are items, gates and bosses: they always come */
+void hook_forget(void) { memset(came, 0, sizeof came); }
+
+static int place_is_seen(void) {
+    int dy = wrap((ram[POS_Y + 1] & 127) * 16 - camera_y());
+    return dy > -32 && dy < NES_H + 16 && far_away(ram[POS_X + 1] & 127, ram[POS_Y + 1] & 127) <= 1;
+}
+
 /* C = too far away for the enemy at $49, $4B: first its column alone, then both */
 void hook_create_column(void) {
     if (widened()) { load_map(); fC = 0; }
 }
 void hook_create_row(void) {
-    if (widened() && !fC) fC = far_away(ram[POS_X + 1] & 127, ram[POS_Y + 1] & 127) > 4;
+    if (!widened()) return;
+    int away = far_away(ram[POS_X + 1] & 127, ram[POS_Y + 1] & 127);
+    if (!place_is_seen()) came[ram[NEXT_ENTRY]] = 0;
+    if (!fC) fC = away > 4 || came[ram[NEXT_ENTRY]];
 }
 /* An enemy is about to be created. If there is no object left, one that waits farther away goes. */
 void hook_create(void) {
     if (!widened()) return;
+    came[ram[NEXT_ENTRY]] = ram[TYPE] < ENEMIES;
     int here = far_away(ram[POS_X + 1] & 127, ram[POS_Y + 1] & 127), worst = here + 1, slot = -1;
     for (int i = FIRST_ENEMY; i < SLOTS; i++) {
         const uint8_t *o = ram + OBJECTS + i * OBJECT_SIZE;
@@ -486,8 +538,47 @@ void hook_create(void) {
     ram[LIST_INDEX + slot] = 0xFF;
 }
 /* When there is none, the original counts the enemy as killed. In a wide picture that would be seen. */
-void hook_none_left(void) { if (widened()) ram[KILLED]--; }
+void hook_none_left(void) {
+    if (!widened()) return;
+    ram[KILLED]--;
+    if (!place_is_seen()) came[ram[NEXT_ENTRY]] = 0;
+}
 void hook_none_left_mark(void) { if (widened()) rA = ram[0x10A + rX]; }
+
+/* Some enemies come in at the edge of the original picture, which is in the middle of ours: they get a
+ * place at the edge of the wide one, or behind the wall of the room. o: the object's 14 bytes;
+ * inside: how many pixels of it, 16 wide, are seen already (none = it may be removed at once) */
+static void put_at_edge(uint8_t *o, int right, int inside) {
+    int at = place_now(), y = (o[4] | o[5] << 8) >> 4;
+    row_t r = row_at(camera_x(), row_of(y));
+    int left_edge = r.left > -at ? r.left : -at, right_edge = r.right < wide_width - at ? r.right : wide_width - at;
+    int x = right ? right_edge + 8 - inside : left_edge - 8 + inside;
+    x = (ram16(CAMERA_X) + x * 16) & 0xFFFF;
+    o[2] = x;
+    o[3] = x >> 8;
+}
+/* a new one at the offset X */
+void hook_from_edge(void) {
+    if (!widened()) return;
+    uint8_t *o = ram + OBJECTS + rX;
+    put_at_edge(o, (o[3] - ram[CAMERA_X + 1]) & 8, 2);
+    from_edge[rX / OBJECT_SIZE] = ANY_TYPE;
+}
+/* this one, one block to the left of the picture */
+void hook_from_left(void) {
+    if (!widened() || ((ram[POS_X + 1] - ram[CAMERA_X + 1]) & 127) != 127) return;
+    put_at_edge(ram + TYPE, 0, 0);
+    from_edge[ram[SLOT]] = ANY_TYPE;
+}
+/* this one from above: it is one block below the upper edge */
+#define DIVES 0x36
+void hook_from_above(void) {
+    if (!widened() || ram[TYPE] != DIVES) return;
+    int y = ram16(CAMERA_Y) - 6 * 16;
+    ram[POS_Y] = y;
+    ram[POS_Y + 1] = y >> 8;
+}
+
 /* C = the waiting enemy is so far away that it is removed */
 void hook_keep_waiting(void) {
     if (widened()) fC = far_away(ram[POS_X + 1] & 127, ram[POS_Y + 1] & 127) > 6;
@@ -526,7 +617,7 @@ void hook_frame(void) {
     }
 }
 /* a room is drawn as a whole */
-void hook_room_entered(void) { if (!suspended) { restore_ring(); drop_changes(); } }
+void hook_room_entered(void) { if (!suspended) { restore_ring(); drop_changes(); hook_forget(); } }
 
 void wide_nmi_done(void) {
     if (suspended) return;

@@ -400,6 +400,8 @@ OBJECT(f_3_AB92) {
         if (o) {
             int from_right = next_random() & 0x80;
             o->x = camera_x + (from_right ? 15 : 1) * 0x100;
+            rX = (u8 *)o - objects;
+            hook_from_edge();
             o->speed_x = from_right ? -48 : 48;
             o->y = (u8)(halved(next_random(), 6) + (self.y >> 8)) << 8 | (self.y & 0xFF);
             play_sound(0x24);
@@ -450,6 +452,7 @@ OBJECT(f_3_AC4B) {
     self.x += halved(next_random(), 5) << 8;
     self.block = block_index();
     if (HERE & 0xC0) remove_object();
+    hook_from_above();
 }
 OBJECT(f_3_AC91) { show_diver(); }
 OBJECT(f_3_AC94) {
@@ -680,6 +683,7 @@ OBJECT(f_3_B1B8) {
     u8 column = r & 0x80 ? along : outside, row = r & 0x80 ? outside : along;
     self.x = camera_x + column * 0x100;
     self.y = camera_y + row * 0x100;
+    hook_from_left();
     self.direction = rd(0xB212 + quarter_of_player());
     self.direction += (next_random() & 0x3F) - 0x20;
     self.speed_x = sine_32(self.direction + 0x40);
