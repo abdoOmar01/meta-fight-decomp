@@ -49,7 +49,7 @@ extern const uint8_t prg_rom[PRG_BANKS * 0x4000];
 extern const uint8_t chr_rom[CHR_KB * 0x400];
 extern uint8_t prg_bank;               /* mapped at $8000 */
 extern const uint8_t *bank_ptr;        /* prg_rom + prg_bank*0x4000 */
-#define FIXED_PTR (prg_rom + FIXED_BANK * 0x4000)
+extern const uint8_t *FIXED_PTR;       /* the last bank, always at $C000 */
 void mapper_write(uint16_t a, uint8_t v);
 enum { MMC1_CONTROL, MMC1_CHR0, MMC1_CHR1, MMC1_PRG };
 void mapper_set(int r, uint8_t v);

@@ -420,6 +420,7 @@ static void show_long_tongue(void) {
     visible(16, 16);
     attributes = 2;
     draw_wide(0xCD);
+    tile = 0xCF;
     for (int i = tongue_parts(); i; i--) {
         if (!next_row()) return;
         draw_wide(0xCF);

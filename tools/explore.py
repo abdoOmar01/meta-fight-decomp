@@ -1,6 +1,6 @@
 """Plays every screen of the map with random buttons, to find code that static analysis cannot.
 
-  python tools/explore.py [--seeds N] [--frames N] [--seed0 N] [--areas 0,8] [--diff | --verify | --steps | --wide N]
+  python tools/explore.py [--seeds N] [--frames N] [--seed0 N] [--areas 0,8] [--crowd] [--diff | --verify | --steps | --wide N]
 
 Without --diff the interpreter runs and merges what it executes into tests/coverage.txt.
 With --diff recompiled code and interpreter must give the same log in every run.
@@ -60,7 +60,47 @@ def area_of(number):
     return rooms.Area(rooms.Rom(), number)
 
 
-def run(exe, spot, seed, frames, folder, diff, wide, verify, steps):
+@functools.lru_cache(None)
+def newborn(top):
+    """types that set themselves up: the code that only draws them does nothing yet.
+    Not those of the player, and of the place that leads to a boss."""
+    bank, table, count = (3, 0x8006, 0x86) if top else (6, 0x8002, 0x91)
+    rom = rooms.Rom()
+    at, word = (lambda a: rom.byte(bank, a)), (lambda a: rom.word(bank, a))
+    out = []
+    player = {3, 4, 5, 0x5A, 0x84, 0x85, 0x86} if top else {*range(3, 0x13), *range(0x1B, 0x24)}
+    for t in range(1, count + 1):
+        if t in player:
+            continue
+        a = word(table + 2 * t - 2)
+        if a and (at(a) in (0x60, 0xEA) or at(a) == 0x4C and word(a + 1) >> 14 == 2 and at(word(a + 1)) == 0x60):
+            out.append(t)
+    return out
+
+
+def crowd(rng, frames, top, x, y):
+    """pokes: objects of any type appear around the place where the player began"""
+    out, large = [], range(0x5C, 0x6A)          # the bosses share their variables: one of them for each run
+    boss = rng.choice(large[::2])               # the odd ones do not set themselves up
+    for f in range(START + SETTLED + 5, START + SETTLED + frames, 25):
+        kind = rng.choice(newborn(top))
+        if top and kind in large:
+            if not boss:
+                continue
+            kind, boss = boss, 0
+        shot = 6 <= kind < 0x12 if top else 0x13 <= kind < 0x1B or kind in (0x2A, 0x2B)
+        slot = rng.randint(1, 5) if shot else rng.randint(8, 17)        # only they have a place in shot_list
+        at = 0x400 + 14 * slot
+        if not shot:            # what a waiting one will be
+            out += ["--poke", "%X=%X@%d-%d" % (0x150 + slot, rng.choice([t for t in newborn(top) if t >= 0x2C and not (top and t in large)]), f, f)]
+        values = {0: kind, 2: 0x80, 3: (x + rng.randint(-6, 6)) & 127, 4: 0x80, 5: (y + rng.randint(-5, 5)) & 127,
+                  9: 0, 10: rng.randrange(4), 11: 0, 12: 0, 13: 0xFF}
+        for k, v in values.items():
+            out += ["--poke", "%X=%X@%d-%d" % (at + k, v, f, f)]
+    return out
+
+
+def run(exe, spot, seed, frames, folder, diff, wide, verify, steps, crowded):
     area, (sx, sy) = spot
     rng = random.Random("%d %d %d %d" % (area, sx, sy, seed))
     base = os.path.join(folder, "%d_%d%d_%d" % (area, sx, sy, seed))
@@ -73,6 +113,10 @@ def run(exe, spot, seed, frames, folder, diff, wide, verify, steps):
     cmd += ["--poke", "3FC=%X" % rng.choice([0, 0xFF, 0xFF, rng.randrange(256)]) + at, "--poke", "92=%X" % rng.randrange(256) + at, "--poke", "C3=FF" + at]
     for item in range(0x6F0, 0x6F3):        # ammunition
         cmd += ["--poke", "%X=%X" % (item, rng.choice([0, 9, 99])) + at]
+    cmd += ["--poke", "BA=%X" % rng.randrange(3) + at]          # the weapon
+    cmd += ["--poke", "99=%X" % rng.choice([0, 0xFF, 0xFF, rng.randrange(256)]) + at]
+    if crowded:
+        cmd += crowd(rng, frames, area < 8, x, y)
     if rng.random() < .75:
         cmd += ["--poke", "40D=FF@%d-999999" % (START + SETTLED)]         # health
     if rng.random() < .12:
@@ -138,6 +182,7 @@ def main():
     ap.add_argument("--diff", action="store_true")
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--steps", action="store_true")
+    ap.add_argument("--crowd", action="store_true", help="objects of any type appear")
     ap.add_argument("--wide", type=int, help="play in a smooth picture of this width, report slow frames and wrong pictures")
     ap.add_argument("--merge", nargs="*", help="only add these coverage files")
     a = ap.parse_args()
@@ -147,7 +192,7 @@ def main():
     which = [(n, screen) for n, room in rooms.used_rooms() for screen in room if not a.areas or str(n) in a.areas.split(",")]
     cov, misses, bad, wide, total = set(), {}, 0, [], {}
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        jobs = [pool.submit(run, a.exe, r, a.seed0 + s, a.frames, folder, a.diff, a.wide, a.verify, a.steps) for r in which for s in range(a.seeds)]
+        jobs = [pool.submit(run, a.exe, r, a.seed0 + s, a.frames, folder, a.diff, a.wide, a.verify, a.steps, a.crowd) for r in which for s in range(a.seeds)]
         for j in concurrent.futures.as_completed(jobs):
             room, seed, out = j.result()
             if out.get("err"):

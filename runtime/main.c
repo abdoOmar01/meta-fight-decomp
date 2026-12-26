@@ -17,7 +17,22 @@
 #include "decomp.h"
 
 uint8_t pad_state;
-static uint8_t pad_shift, pad_strobe;
+static uint8_t pad_shift, pad_2_shift, pad_strobe;
+
+/* --developer: a byte of the ROM switches on what the developers used to test the game. Their
+ * cartridge had memory at $7000; and on the second controller, here select + a button, were some keys. */
+static int developer;
+static uint8_t developer_memory[0x300];
+#define DEVELOPER_FLAGS 0x3FF3
+
+static void become_developer(void) {
+    static uint8_t code[0x4000];
+    memcpy(code, FIXED_PTR, sizeof code);
+    code[DEVELOPER_FLAGS] = 0xFF;
+    FIXED_PTR = code;
+    developer = 1;
+    memset(developer_memory, 0xFF, sizeof developer_memory);
+}
 
 /* options */
 static int opt_headless, opt_fast, opt_scale;
@@ -51,7 +66,7 @@ static void wav_header(FILE *f, uint32_t n) {
     fwrite(h, 1, 44, f);
     fseek(f, 0, SEEK_END);
 }
-#define MAX_POKES 512
+#define MAX_POKES 4096
 static struct { uint16_t addr; uint8_t val; long from, to; } pokes[MAX_POKES];
 static int npokes;
 
@@ -170,6 +185,10 @@ size_t io_state(uint8_t *buf, int save) {
     STATE_FIELD(buf, o, save, pad_state);
     STATE_FIELD(buf, o, save, pad_shift);
     STATE_FIELD(buf, o, save, pad_strobe);
+    if (developer) {
+        STATE_FIELD(buf, o, save, pad_2_shift);
+        STATE_FIELD(buf, o, save, developer_memory);
+    }
     STATE_FIELD(buf, o, save, steps);
     return o;
 }
@@ -183,7 +202,12 @@ uint8_t io_read(uint16_t a) {
         else { r = pad_shift & 1; pad_shift = (pad_shift >> 1) | 0x80; }
         return r | 0x40;
     }
-    if (a == 0x4017) return 0x40;
+    if (a == 0x4017) {
+        uint8_t r = pad_strobe ? pad_state & 1 : pad_2_shift & 1;
+        pad_2_shift >>= 1;
+        return developer && r ? 0x41 : 0x40;
+    }
+    if (developer && a >= 0x7000 && a < 0x7300) return developer_memory[a - 0x7000];
     if (a == 0x4015) return apu_read(a);
     return 0;
 }
@@ -193,10 +217,14 @@ void io_write(uint16_t a, uint8_t v) {
     if (a == 0x4014) { ppu_oam_dma(v); return; }
     if (a == 0x4016) {
         pad_strobe = v & 1;
-        if (pad_strobe) pad_shift = pad_state;
+        if (pad_strobe) {
+            pad_shift = pad_state;
+            pad_2_shift = pad_state & 4 ? pad_state : 0;
+        }
         return;
     }
-    if (a <= 0x4017) apu_write(a, v);
+    if (developer && a >= 0x7000 && a < 0x7300) developer_memory[a - 0x7000] = v;
+    else if (a <= 0x4017) apu_write(a, v);
 }
 
 /* ---- scheduling ---- */
@@ -641,6 +669,7 @@ static void usage(void) {
             "  --record FILE       record inputs to FILE\n"
             "  --ramlog FILE       write per-frame RAM hash, cycles and hash of the NES picture\n"
             "  --log-shown         hash the picture as it is shown (wide, no sprite limits) instead\n"
+            "  --developer         the developers' tools: choice of the area, place enemies (select + up)\n"
             "  --shot N FILE       save BMP screenshot at frame N\n"
             "  --shots DIR K       save BMP every K frames into DIR\n"
             "  --no-sprites        leave them out of the smooth or wide map picture\n"
@@ -675,6 +704,7 @@ int main(int argc, char **argv) {
         const char *a = argv[i];
 #define NEED(n) if (i + (n) >= argc) usage();
         if (!strcmp(a, "--interp")) force_interp = 1;
+        else if (!strcmp(a, "--developer")) become_developer();
         else if (!strcmp(a, "--headless")) opt_headless = 1;
         else if (!strcmp(a, "--fast")) opt_fast = 1;
         else if (!strcmp(a, "-v")) verbose = 1;

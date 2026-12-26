@@ -5,6 +5,7 @@
 
 uint8_t prg_bank;
 const uint8_t *bank_ptr;
+const uint8_t *FIXED_PTR = prg_rom + FIXED_BANK * 0x4000;
 const uint8_t *chr_ptr[8];
 uint8_t nt_page[4];
 

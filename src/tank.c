@@ -148,8 +148,8 @@ static u8 turn(void) {
     if (LEFT) { if (self.direction & 0x0F) self.direction--; }
     else if ((self.direction & 0x0F) != 0x0F) self.direction++;
     if (turret >= 8) way = 0;
-    if (held[0] & BUTTON_UP) { if (turret < 12) turret++; }
-    else if (turret) turret--;
+    if (held[0] & BUTTON_UP) { if (++turret > 12) turret = 12; }
+    else if (--turret & 0x80) turret = 0;
     shot_x = turret >= 8 ? 0x50 : 0x90;
     shot_y = 0xA0;
     if (!LEFT) shot_x = -shot_x;

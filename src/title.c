@@ -96,7 +96,7 @@ enum { AREA_TEXT = 0xDEE4, AREA_COLOURS = 0xDEE0 };
 static void choose_area(void) {
     screen_x = 0x70;
     screen_y = 0x97;
-    attributes = ram[0];
+    attributes = darkness << 3 & 0xF0;  /* the original takes what fade() has left behind */
     draw_hex(chosen + 1);
     sprites_to_list();
     if (!darkness && PRESSED(BUTTON_START)) fade_out();

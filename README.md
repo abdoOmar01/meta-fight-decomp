@@ -13,8 +13,8 @@ countries and sold there as *Blaster Master*. This is the original, with its own
 **You need your own copy of the ROM.** There is no ROM and no game code in this repository, and the game cannot be
 built without it. A finished exe contains data from your ROM, so please don't share it.
 
-> **State of the project:** the game is playable. Its code is still C that a tool generated from the original machine
-> code; rewriting it as C that people can read comes next. See [What comes next](#what-comes-next).
+> **State of the project:** the game is playable, and all of its code is C that people can read (`src/`). Maps, graphics
+> and music still come straight from the ROM. See [What comes next](#what-comes-next).
 
 ## What is different from the NES
 
@@ -78,7 +78,9 @@ The first start writes `meta-fight.ini` next to the exe, with all settings expla
    translated still runs, in a small interpreter.
 3. `runtime/wide.c` draws the wide picture. It does not stretch or guess from the finished picture: it reads the map
    from the ROM and collects every sprite before the game throws away what does not fit.
-4. `tools/scenery.py` makes the scenery behind the walls while building, and `runtime/grow.c` does it for the title
+4. `src/` is the game in readable C. Each function names the address of its original, which is still in the exe:
+   `--original` plays the old code, and `--verify` runs both at every call and compares what they did.
+5. `tools/scenery.py` makes the scenery behind the walls while building, and `runtime/grow.c` does it for the title
    and the story while playing.
 
 `config/meta-fight.yaml` holds names, entry points and the places where the wide picture steps into the game's code.
@@ -103,17 +105,24 @@ python tools/explore.py --diff --frames 500        # recompiled code against the
 python tools/explore.py --wide 426 --frames 600    # the wide picture, on every screen
 python tools/flicker.py                            # does anything vanish for a moment?
 python tools/appear.py                             # does an enemy appear suddenly inside the picture?
-python tools/regress.py --diff                     # 28 fixed cases against stored logs and the interpreter
+python tools/regress.py --diff                     # 55 fixed cases against stored logs and the interpreter
+python tools/regress.py --verify                   # ...every call of a C function against the original
+python tools/regress.py --steps                    # ...whole runs of the C code against the original
+python tools/explore.py --verify --crowd           # the same on every screen, crowded with random objects
+python tools/tested.py                             # which lines of src/ did none of these reach?
 python tools/gallery.py build/gallery.png          # one picture of every room
 python tools/asm.py                                # does the disassembly still build the same ROM?
 ```
+
+`meta-fight.exe --developer` switches on what the developers left in the game: a choice of the area after the title, and
+an editor that places enemies (hold select, press up; B places one, A and a direction change its type).
 
 ## What comes next
 
 | Part | State |
 |---|---|
 | Playable game, widescreen, 60 FPS, no flicker | done |
-| Readable C in place of the generated code | begun, see `tools/progress.py` |
+| Readable C in place of the generated code | done, see `tools/progress.py` |
 | Maps, graphics, texts and music as files that can be edited | not started |
 
 Found a room where the scenery looks wrong, or an enemy that behaves strangely? Please open an issue with a screenshot.

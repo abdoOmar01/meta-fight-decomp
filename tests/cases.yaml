@@ -45,3 +45,29 @@ cases:
   - {name: boss_5, replay: replays/random_2.txt, frames: 6000, place: "5 87 117 1000", pokes: ["40D=FF@1100-9999"], play: no}
   - {name: boss_6, replay: replays/random_2.txt, frames: 6000, place: "6 54 5 1000", pokes: ["40D=FF@1100-9999"], play: no}
   - {name: boss_7, replay: replays/random_2.txt, frames: 6000, place: "7 86 8 1000", pokes: ["40D=FF@1100-9999"], play: no}
+  # each boss is destroyed; the reward lies where it was
+  - {name: beaten_0, replay: replays/stage.txt, frames: 4500, place: "0 86 6 1000", pokes: ["40D=FF@1100-9999", "47D=0@2000-2400", "48B=0@2000-2400", "499=0@2000-2400", "4A7=0@2000-2400", "4B5=0@2000-2400", "4C3=0@2000-2400", "4D1=0@2000-2400", "4DF=0@2000-2400", "4ED=0@2000-2400", "4FB=0@2000-2400", "402=80@2700-2760", "404=80@2700-2760", "403=59@2700-2760", "405=6@2700-2760"], play: no}
+  - {name: beaten_1, replay: replays/stage.txt, frames: 4500, place: "1 54 38 1000", pokes: ["40D=FF@1100-9999", "47D=0@2000-2400", "48B=0@2000-2400", "499=0@2000-2400", "4A7=0@2000-2400", "4B5=0@2000-2400", "4C3=0@2000-2400", "4D1=0@2000-2400", "4DF=0@2000-2400", "4ED=0@2000-2400", "4FB=0@2000-2400", "402=80@2700-2760", "404=80@2700-2760", "403=39@2700-2760", "405=26@2700-2760"], play: no}
+  - {name: beaten_2, replay: replays/stage.txt, frames: 4500, place: "2 22 71 1000", pokes: ["40D=FF@1100-9999", "47D=0@2000-2400", "48B=0@2000-2400", "499=0@2000-2400", "4A7=0@2000-2400", "4B5=0@2000-2400", "4C3=0@2000-2400", "4D1=0@2000-2400", "4DF=0@2000-2400", "4ED=0@2000-2400", "4FB=0@2000-2400", "402=80@2700-2760", "404=80@2700-2760", "403=19@2700-2760", "405=47@2700-2760"], play: no}
+  - {name: beaten_3, replay: replays/stage.txt, frames: 4500, place: "3 39 117 1000", pokes: ["40D=FF@1100-9999", "47D=0@2000-2400", "48B=0@2000-2400", "499=0@2000-2400", "4A7=0@2000-2400", "4B5=0@2000-2400", "4C3=0@2000-2400", "4D1=0@2000-2400", "4DF=0@2000-2400", "4ED=0@2000-2400", "4FB=0@2000-2400", "402=80@2700-2760", "404=80@2700-2760", "403=2A@2700-2760", "405=75@2700-2760"], play: no}
+  - {name: beaten_4, replay: replays/stage.txt, frames: 4500, place: "4 105 102 1000", pokes: ["40D=FF@1100-9999", "47D=0@2000-2400", "48B=0@2000-2400", "499=0@2000-2400", "4A7=0@2000-2400", "4B5=0@2000-2400", "4C3=0@2000-2400", "4D1=0@2000-2400", "4DF=0@2000-2400", "4ED=0@2000-2400", "4FB=0@2000-2400", "402=80@2700-2760", "404=80@2700-2760", "403=6C@2700-2760", "405=66@2700-2760"], play: no}
+  - {name: beaten_5, replay: replays/stage.txt, frames: 4500, place: "5 87 117 1000", pokes: ["40D=FF@1100-9999", "47D=0@2000-2400", "48B=0@2000-2400", "499=0@2000-2400", "4A7=0@2000-2400", "4B5=0@2000-2400", "4C3=0@2000-2400", "4D1=0@2000-2400", "4DF=0@2000-2400", "4ED=0@2000-2400", "4FB=0@2000-2400", "402=80@2700-2760", "404=80@2700-2760", "403=5A@2700-2760", "405=75@2700-2760"], play: no}
+  - {name: beaten_6, replay: replays/stage.txt, frames: 4500, place: "6 54 5 1000", pokes: ["40D=FF@1100-9999", "47D=0@2000-2400", "48B=0@2000-2400", "499=0@2000-2400", "4A7=0@2000-2400", "4B5=0@2000-2400", "4C3=0@2000-2400", "4D1=0@2000-2400", "4DF=0@2000-2400", "4ED=0@2000-2400", "4FB=0@2000-2400", "402=80@2700-2760", "404=80@2700-2760", "403=39@2700-2760", "405=5@2700-2760"], play: no}
+  - {name: beaten_7, replay: replays/stage.txt, frames: 6000, place: "7 86 8 1000", pokes: ["40D=FF@1100-9999", "47D=0@2000-2400", "48B=0@2000-2400", "499=0@2000-2400", "4A7=0@2000-2400", "4B5=0@2000-2400", "4C3=0@2000-2400", "4D1=0@2000-2400", "4DF=0@2000-2400", "4ED=0@2000-2400", "4FB=0@2000-2400", "47D=0@3400-3900", "48B=0@3400-3900", "499=0@3400-3900", "4A7=0@3400-3900", "4B5=0@3400-3900", "4C3=0@3400-3900", "4D1=0@3400-3900", "4DF=0@3400-3900", "4ED=0@3400-3900", "4FB=0@3400-3900"], play: no}
+  # the guard of the first gate, and that gate
+  - {name: guard, replay: replays/guard.txt, frames: 4000, place: "8 22 104 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-9999", "47D=1@2000-6000", "48B=1@2000-6000", "499=1@2000-6000", "4A7=1@2000-6000", "4B5=1@2000-6000", "4C3=1@2000-6000", "4D1=1@2000-6000", "4DF=1@2000-6000", "4ED=1@2000-6000", "4FB=1@2000-6000"], play: no}
+  - {name: gate, replay: replays/random_1.txt, frames: 4000, place: "8 22 104 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "3FE=FF@1100-1300"], play: no}
+  - {name: locks, replay: replays/random_2.txt, frames: 4000, place: "11 107 27 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300"], play: no}
+  # out of the tank and in again; out of it and down the ladder
+  - {name: in_out, replay: replays/in_out.txt, frames: 2400, place: "8 24 57 1000", play: no}
+  # the developers' choice of the area, and their editor
+  - {name: developer, replay: replays/developer.txt, frames: 3600, args: --developer, play: no}
+  # seen from above: through doors at the side, and back
+  - {name: door_right_0, replay: replays/door_right.txt, frames: 2200, place: "0 63 73 1000", pokes: ["40D=FF@1300-9999"], play: no}
+  - {name: door_left_0, replay: replays/door_left.txt, frames: 2200, place: "0 36 89 1000", pokes: ["40D=FF@1300-9999"], play: no}
+  - {name: door_left_1, replay: replays/door_left.txt, frames: 2200, place: "1 52 57 1000", pokes: ["40D=FF@1300-9999"], play: no}
+  - {name: door_right_3, replay: replays/door_right.txt, frames: 2200, place: "3 31 121 1000", pokes: ["40D=FF@1300-9999"], play: no}
+  - {name: door_left_4, replay: replays/door_left.txt, frames: 2200, place: "4 116 9 1000", pokes: ["40D=FF@1300-9999"], play: no}
+  - {name: door_right_5, replay: replays/door_right.txt, frames: 2200, place: "5 47 25 1000", pokes: ["40D=FF@1300-9999"], play: no}
+  - {name: door_left_7, replay: replays/door_left.txt, frames: 2200, place: "7 20 25 1000", pokes: ["40D=FF@1300-9999"], play: no}
+  - {name: door_right_7, replay: replays/door_right.txt, frames: 2200, place: "7 31 41 1000", pokes: ["40D=FF@1300-9999"], play: no}
