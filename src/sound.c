@@ -26,7 +26,9 @@ ENTRY(f_7_EC1C, .keeps = X | Y) { stop_sound(); }
 ALSO(f_7_EC5F, f_7_EC64)
 
 #define AREA_MUSIC 0xCD48
-ENTRY(f_7_CD3A) {
+void play_area_music(void) {
     stop_sound();
     play_sound(rd(AREA_MUSIC + (area & 7)));
 }
+
+ENTRY(f_7_CD3A) { play_area_music(); }

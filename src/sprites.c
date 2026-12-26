@@ -178,11 +178,14 @@ static void draw_letter(u8 letter) {
 static void draw_hex_digit(u8 n) { draw_letter(n < 10 ? '0' + n : 'A' + n - 10); }
 
 ENTRY(f_7_FA25, .keeps = Y) { draw_hex_digit(rA & 15); }
-ENTRY(f_7_FA1C, .keeps = Y) { draw_hex_digit(rA >> 4); draw_hex_digit(rA & 15); }
+void draw_hex(u8 n) { draw_hex_digit(n >> 4); draw_hex_digit(n & 15); }
+ENTRY(f_7_FA1C, .keeps = Y) { draw_hex(rA); }
 
 /* up to a 0; source then points behind it */
-ENTRY(f_7_FA3E, .keeps = Y) {
+void draw_text(void) {
     u8 n = 0;
     for (u8 c; (c = rd(source + n)); n++) draw_letter(c);
     source += rY = n + 1;
 }
+
+ENTRY(f_7_FA3E, .keeps = Y) { draw_text(); }

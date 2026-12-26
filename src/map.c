@@ -169,11 +169,7 @@ static Place edge(int side) {
                    drawn_column + right[side], drawn_row + down[side], drawn_ring + ring[name_camera_y & 1][side]};
 }
 
-/* the original keeps its place in the unpacked data here; nothing else uses it */
-#define MAP_TEMPS 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38
-
-/* callers checked: only the main loop and the editor */
-ENTRY(f_7_D75D, .scratch = {TEMPS, MAP_TEMPS}) {
+void scroll_map(void) {
     special_count = 0;
     drawn_x = camera_x;
     s8 way = (u8)(camera_x >> 7) - drawn_column;
@@ -200,6 +196,9 @@ ENTRY(f_7_D75D, .scratch = {TEMPS, MAP_TEMPS}) {
     draw_row(p);
     draw_row_palettes(p, drawn_side);
 }
+
+/* callers checked: only the main loop and the editor */
+ENTRY(f_7_D75D, .scratch = {TEMPS, MAP_TEMPS}) { scroll_map(); }
 ALSO(f_7_D7E2, f_7_D838, f_7_D84F, f_7_D866, f_7_D889, f_7_D8AD, f_7_D8CF, f_7_D8EF, f_7_D99E, f_7_DA72)
 ALSO(f_7_DB07, f_7_DB21, f_7_DB2B, f_7_DB8C, f_7_DBAE, f_7_DBB7)
 

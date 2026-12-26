@@ -11,6 +11,16 @@ cases:
   - {name: random_2, replay: replays/random_2.txt, frames: 12000, play: no}
   # everything after the last boss
   - {name: ending, replay: replays/stage.txt, frames: 12000, pokes: ["B7=6@1000-1000", "15=40@1000-1000"]}
+  # ...the credits wait for the start button
+  - {name: credits, replay: replays/start.txt, frames: 15000, pokes: ["B7=6@1000-1000", "15=40@1000-1000"], play: no}
+  # doors: side view to side view, to the view from above, and back; $403, $405 = in front of the door
+  - {name: door_8_9, replay: replays/random_2.txt, frames: 3000, place: "8 9 125 1000", pokes: ["403=9@1300-1300", "405=7D@1300-1300", "B7=1@1300-1300", "15=40@1300-1300"], play: no}
+  - {name: door_8_0, replay: replays/random_1.txt, frames: 3000, place: "8 26 93 1000", pokes: ["403=1A@1300-1300", "405=5D@1300-1300", "B7=1@1300-1300", "15=40@1300-1300"], play: no}
+  - {name: door_0_8, replay: replays/random_2.txt, frames: 3000, place: "0 61 58 1000", pokes: ["403=3D@1300-1300", "405=3A@1300-1300", "B7=1@1300-1300", "15=40@1300-1300"], play: no}
+  # the last life is lost
+  - {name: continue, replay: replays/random_2.txt, frames: 6000, place: "8 24 57 1000", pokes: ["DD=0@1300-1300", "B7=2@1300-1300", "15=40@1300-1300"], play: no}
+  # the developers' tool to place enemies
+  - {name: editor, replay: replays/random_2.txt, frames: 6000, place: "8 24 57 1000", pokes: ["B7=3@1300-1300", "15=40@1300-1300"], play: no}
   - {name: area_0, replay: replays/random_2.txt, frames: 6000, place: "0 90 22 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
   - {name: area_1, replay: replays/random_4.txt, frames: 6000, place: "1 57 54 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}
   - {name: area_2, replay: replays/random_2.txt, frames: 6000, place: "2 25 85 1000", pokes: ["40D=FF@1300-9999", "3FC=FF@1300-1300", "92=FF@1300-1300"], play: no}

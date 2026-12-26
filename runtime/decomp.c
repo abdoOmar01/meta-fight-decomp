@@ -63,7 +63,7 @@ int verify_report(void) {
 #define SHADOW_KEPT 4                   /* return addresses that a function may use up */
 #define PPU_MEMORY (0x800 + 32 + 256)   /* what comes first in ppu_regs_state: tiles, palette, sprites */
 #define MAX_APU_LOG 4096
-#define MAX_FRAMES 6000                 /* longest timed run */
+#define MAX_FRAMES 12000                /* longest timed run */
 typedef struct {
     uint8_t ram[sizeof ram];
     uint8_t reg[8];                     /* A X Y C Z N V S */

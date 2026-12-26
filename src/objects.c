@@ -5,10 +5,11 @@
 /* ---- slots ---- */
 enum { TYPE_APPEARING = 1, TYPE_WAITING = 2, FIRST_ENEMY = 8, HISTORY = 64 };
 
-ENTRY(f_7_D6BD, .keeps = X | Y) {       /* all but the player */
+void clear_objects(void) {              /* all but the player */
     for (int i = sizeof(Object); i < 256; i++) objects[i] = 0;
-    rX = 0;
 }
+
+ENTRY(f_7_D6BD, .keeps = X | Y) { clear_objects(); rX = 0; }
 
 /* From the offset X on: is there a free slot before the offset at $00? */
 ENTRY(f_7_D6A9, .keeps = X | Y | ZERO) {
@@ -78,11 +79,12 @@ ENTRY(f_7_D6D2, .keeps = X | Y) {
     self.type = TYPE_WAITING;
 }
 
-ENTRY(f_7_CB29, .keeps = X | Y) {
+void forget_enemies(void) {
     for (int i = 0; i < 10; i++) active_entries[i] = NO_ENTRY;
     for (int i = 0; i < HISTORY; i++) killed[i] = NO_ENTRY;
-    rX = 0xFF;
 }
+
+ENTRY(f_7_CB29, .keeps = X | Y) { forget_enemies(); rX = 0xFF; }
 
 /* ---- creation ---- */
 /* The list of an area: types (b7 = end), columns, rows. Each frame looks at up to 16
@@ -299,7 +301,8 @@ ENTRY(f_7_C0FC, .keeps = A | X | Y) {
 
 /* the direction that is pressed, 0-7 */
 #define PAD_DIRECTIONS 0xD102
-ENTRY(f_7_D0F7, .keeps = X | Y) { pad_direction = rd(PAD_DIRECTIONS + (rX = held[0] & 15)); }
+void read_direction(void) { pad_direction = rd(PAD_DIRECTIONS + (held[0] & 15)); }
+ENTRY(f_7_D0F7, .keeps = X | Y) { read_direction(); rX = held[0] & 15; }
 
 /* three sines of other strengths; X = the angle within a quarter */
 static void scaled_sine(u16 table, u8 angle) {

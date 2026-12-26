@@ -77,6 +77,7 @@ ram_names:
   "13": random
   "14": area                    # 0-7 seen from above, 8-15 from the side
   "15": brightness_step         # b7 busy, b6 direction, see fade.c
+  "16": editor_type
   "18": queue_head              # start of the command that is being written
   "19": queue_size
   "1A": [queue_address, 2, bytes]
@@ -111,12 +112,17 @@ ram_names:
   "8E": next_entry              # in the area's list of enemies
   "92": hover_fuel
   "93": special_count           # see map.c
+  "99": upgrades                # parts of the tank that were found
+  "9A": walls_hit               # see motion.c
   "9B": factor_1
   "9C": factor_2
+  "A0": new_type
+  "A5": new_object              # its offset in objects
   "AA": [special_attributes, 4]
   "AE": [special_x, 4]
   "B2": [special_y, 4]
   "B6": darkness               # 0-8, see game.c
+  "BA": weapon                  # chosen in the menu
   "BF": [vram_address, 2]
   "B7": next_action             # what the main loop does when the picture is dark
   "C1": player_kind             # not 0: in the tank
@@ -132,6 +138,8 @@ ram_names:
   "D5": chr_background
   "D8": editor_flags
   "DB": code_bank
+  "DD": lives
+  "E0": sound_cue               # the music has reached a certain place
   "E1": sound_wanted
   "F1": scroll_page
   "F3": [pressed_once, 2, bytes]
@@ -161,4 +169,5 @@ ram_names:
   "500": [blocks, 256]          # attributes of those around the picture, see camera.c
   "600": [new_sprites, 80]
   "650": [full_palette, 32]     # colours at full brightness
+  "6F0": [ammunition, 3]
 data: []

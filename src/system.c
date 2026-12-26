@@ -57,7 +57,6 @@ ENTRY(f_7_F239, .keeps = X | Y) {
     wr(PPUCTRL, ppuctrl);
 }
 
-#define BLACK 0x0F
 void black_palette(void) { for (int i = 0; i < 32; i++) palette[i] = BLACK; }
 
 ENTRY(f_7_F077, .keeps = X | Y) { black_palette(); rX = 0xFF; }

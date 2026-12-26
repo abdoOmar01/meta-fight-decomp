@@ -67,12 +67,14 @@ static void settle_camera(u8 old_x, u8 old_y) {
 ENTRY(f_7_CBB5, .scratch = {CAMERA_TEMPS}) { settle_camera(ram[0], ram[1]); }
 
 /* the object is in the middle */
-ENTRY(f_7_CB34, .scratch = {CAMERA_TEMPS}) {
+void centre_camera(void) {
     u8 old_x = camera_x >> 8, old_y = camera_y >> 8;
     camera_x = self.x - 0x800;
     camera_y = self.y - 0x780;
     settle_camera(old_x, old_y);
 }
+
+ENTRY(f_7_CB34, .scratch = {CAMERA_TEMPS}) { centre_camera(); }
 
 /* the object may move 7-9 blocks from the left edge and 5-10 from the top */
 ENTRY(f_7_CB5F, .scratch = {CAMERA_TEMPS}) {

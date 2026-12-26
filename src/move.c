@@ -4,31 +4,33 @@
 
 /* ---- moving ---- */
 /* by speed / 256 blocks; the object's place in the ring of blocks goes along */
-static void move_x(u8 column) {
+static void move_from(u8 column) {
     int to = (self.x & 0xFF) + (s8)self.speed_x, step = to >> 8;
     self.x = (u8)((column & 0x7F) + step) << 8 | (to & 0xFF);
     self.block += step;
 }
 
-static void move_y(void) {
+void move_x(void) { move_from(self.x >> 8); }
+
+void move_y(void) {
     int to = (self.y & 0xFF) + (s8)self.speed_y, step = to >> 8;
     self.y = (u8)((self.y >> 8 & 0x7F) + step) << 8 | (to & 0xFF);
     self.block += step * ROW;
 }
 
-ENTRY(f_7_D1B8, .keeps = X | Y) { move_x(self.x >> 8); }
-ENTRY(f_7_D1BA, .keeps = X | Y) { move_x(rA); }
+ENTRY(f_7_D1B8, .keeps = X | Y) { move_x(); }
+ENTRY(f_7_D1BA, .keeps = X | Y) { move_from(rA); }
 ENTRY(f_7_D1D8, .keeps = X | Y) { move_y(); }
-ENTRY(f_7_D1B5, .keeps = X | Y) { move_y(); move_x(self.x >> 8); }
+ENTRY(f_7_D1B5, .keeps = X | Y) { move_y(); move_x(); }
 
 /* twice as fast */
-static void move_x_twice(void) {
+void move_x_twice(void) {
     int to = (self.x & 0xFF) + (s8)self.speed_x * 2, step = to >> 8;
     self.block += step;
     self.x = ((self.x + (to & ~0xFF)) & 0x7F00) | (to & 0xFF);
 }
 
-static void move_y_twice(void) {
+void move_y_twice(void) {
     int to = (self.y & 0xFF) + (s8)self.speed_y * 2, step = to >> 8;
     self.block += step * ROW;
     self.y = ((self.y + (to & ~0xFF)) & 0x7F00) | (to & 0xFF);
@@ -88,7 +90,7 @@ int stop_y(void) {
 static void stopped(int hit, u8 at) { rA = hit ? at : 0; NZ(rA); }
 
 ENTRY(f_7_D257, .keeps = A | ZERO) { int hit = stop_x(); stopped(hit, self.x); }
-ENTRY(f_7_D254, .keeps = A | ZERO) { move_x(self.x >> 8); int hit = stop_x(); stopped(hit, self.x); }
+ENTRY(f_7_D254, .keeps = A | ZERO) { move_x(); int hit = stop_x(); stopped(hit, self.x); }
 ENTRY(f_7_D2BB, .keeps = A | Y | ZERO) { int hit = stop_y(); stopped(hit, self.y); }
 ENTRY(f_7_D2B8, .keeps = A | Y | ZERO) { move_y(); int hit = stop_y(); stopped(hit, self.y); }
 ALSO(f_7_D25A, f_7_D25C, f_7_D261, f_7_D26D, f_7_D26E, f_7_D27D, f_7_D286)
@@ -96,7 +98,7 @@ ALSO(f_7_D2BE, f_7_D2C0, f_7_D2C5, f_7_D2D2, f_7_D2E5, f_7_D2F2, f_7_D31C)
 
 /* a wall throws it back */
 ENTRY(f_7_C111, .keeps = A | ZERO) {
-    move_x(self.x >> 8);
+    move_x();
     if (stop_x()) stopped(1, self.speed_x = -self.speed_x);
     else stopped(0, 0);
 }

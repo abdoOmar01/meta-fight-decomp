@@ -30,6 +30,11 @@ enum { CTRL_NMI = 0x80, CTRL_HIGH_SPRITES = 0x20, CTRL_COLUMNS = 0x04 };        
 
 static inline u16 word(u16 a) { return rd(a) | rd(a + 1) << 8; }
 
+enum {
+    BUTTON_A = 0x80, BUTTON_B = 0x40, BUTTON_SELECT = 0x20, BUTTON_START = 0x10,
+    BUTTON_UP = 0x08, BUTTON_DOWN = 0x04, BUTTON_LEFT = 0x02, BUTTON_RIGHT = 0x01,
+};
+
 /* ---- objects ---- */
 /* One of 18. */
 typedef struct {
@@ -49,6 +54,8 @@ typedef struct {
 
 /* zero page temporaries of the original, for .scratch */
 #define TEMPS 0x100, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F
+/* ...where it keeps its place in the unpacked map */
+#define MAP_TEMPS 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38
 
 /* ---- game.c ---- */
 enum { MODE_EDITOR = 1, MODE_BOSS = 2 };                /* game_mode */
@@ -59,11 +66,39 @@ void store_object(void);
 void run_object(void);
 void save_checkpoint(void);
 void restore_checkpoint(void);
-void leave_with(u8 what);
+enum { GO_THROUGH_DOOR = 1, GO_ON_AFTER_DEATH, GO_TO_EDITOR, GO_TO_WEAPONS, GO_TO_BOSS, GO_TO_ENDING, GO_TO_BOSS_PLACE };   /* next_action */
+void leave_with(u8 what);               /* the picture becomes dark, then this comes */
+#define BLACK 0x0F
+enum { BRIGHTER = 0x80, DARKER = 0x40, PAUSED = 0x01 };         /* brightness_step */
+void fade_in(void);
+void fade_out(void);
+void fade(void);                        /* one step per frame */
+void darken(u8 colour);                 /* by tile */
+
+/* ---- title.c, ending.c, editor.c ---- */
+void load_colours(u16 at, int count);   /* -> full_palette */
+void unpack_screen(u8 number);
+void new_screen(u8 number);
+void show_entering(void);
+int show_continue(void);                /* -> the player wants to end the game */
+void show_lives(void);
+void show_weapons(void);
+void show_base_sinking(void);
+void show_ending(void);
+void run_editor(void);
+
+/* ---- objects.c ---- */
+void clear_objects(void);
+void forget_enemies(void);              /* those that were killed can come back */
+void read_direction(void);              /* pad_direction */
+
+/* ---- map.c ---- */
+void scroll_map(void);                  /* draws what the camera has reached */
 
 /* ---- camera.c ---- */
 #define ROW 17                          /* blocks in a row of the ring of blocks */
 void scroll_to_camera(void);
+void centre_camera(void);
 u8 block_index(void);
 void change_block(u8 attr);
 void remove_block(void);
@@ -71,10 +106,16 @@ void remove_block(void);
 /* ---- move.c ---- */
 int stop_x(void);                       /* -> it touches a wall */
 int stop_y(void);
+void move_x(void);                      /* by its speed */
+void move_y(void);
+void move_x_twice(void);
+void move_y_twice(void);
+enum { WALL_X = 0x80, WALL_Y = 0x40 };  /* walls_hit */
 
 /* ---- sound.c ---- */
 void play_sound(u8 number);
 void stop_sound(void);
+void play_area_music(void);
 
 /* ---- math.c ---- */
 u8 multiply(u8 a, u8 b);                /* a * b / 256, nearly */
@@ -94,6 +135,11 @@ void queue_end(void);
 void run_vram_queue(void);
 void draw_tiles(void);
 u8 wrap_row(u8 row, int negative);
+u8 write_text(u8 from);
+void write_number(u8 n);
+void write_digit(u8 n);
+void unpack_picture(void);              /* from source, straight to the video memory */
+void empty_screen(void);
 
 /* ---- sprites.c ---- */
 enum { MIRRORED_2 = 1, WIDE_2, MIRRORED_3, WIDE_3, SQUARE, WIDE_4, HIGH_2 };
@@ -102,6 +148,8 @@ void draw_sprite(void);
 void draw_group(int kind);
 void draw_shape(u8 number);
 void draw_shape_of(u8 number);          /* ...in the table at source */
+void draw_text(void);
+void draw_hex(u8 n);
 int find_on_screen(void);               /* -> it is visible */
 
 /* ---- system.c ---- */

@@ -128,36 +128,43 @@ ENTRY(f_7_F133, .keeps = X | Y, .scratch = {0x01, 0x02, 0x03}) {
     ram[0] = rd(source) & 0x8F;
 }
 
-/* text that ends with 0; Y = where it begins */
-ENTRY(f_7_F1A7, .keeps = Y) {
+/* Text at source + from that ends with 0 -> what comes behind it. */
+u8 write_text(u8 from) {
     locate_name();
     queue_begin(QUEUE_ROW);
-    for (u8 c; (c = rd(source + rY++)); name_x++) queue_byte(c);
+    for (u8 c; (c = rd(source + from++)); name_x++) queue_byte(c);
     queue_end();
+    return from;
 }
 
+ENTRY(f_7_F1A7, .keeps = Y) { rY = write_text(rY); }
+
 #define DIGITS 0xF6             /* tile of the 0 */
-ENTRY(f_7_F1BF, .keeps = Y, .scratch = {0x100, 0x01}) {
-    u8 n = to_bcd(rA);
+void write_number(u8 number) {
+    u8 n = to_bcd(number);
     locate_name();
     queue_begin(QUEUE_ROW);
     queue_byte((n >> 4) + DIGITS);
     queue_byte((n & 15) + DIGITS);
     queue_end();
 }
+
+ENTRY(f_7_F1BF, .keeps = Y, .scratch = {0x100, 0x01}) { write_number(rA); }
 ALSO(f_7_F1D9)
 
-ENTRY(f_7_F1E1, .keeps = Y) {
+void write_digit(u8 n) {
     locate_name();
     queue_begin(QUEUE_ROW);
-    queue_byte(rA + '0');
+    queue_byte(n + '0');
     queue_end();
 }
+
+ENTRY(f_7_F1E1, .keeps = Y) { write_digit(rA); }
 
 /* ---- without the queue, while the screen is off ---- */
 /* packed: 0 = end, 1-$7F: so many times the next byte, else b0-6 = number of
  * bytes that follow (0 = 128) */
-ENTRY(f_7_F2D4, .keeps = Y) {
+void unpack_picture(void) {
     u16 at = source;
     disable_nmi();
     hide_screen();
@@ -176,10 +183,12 @@ ENTRY(f_7_F2D4, .keeps = Y) {
     source += (at - source) & 0xFF00;
     enable_nmi();
 }
+
+ENTRY(f_7_F2D4, .keeps = Y) { unpack_picture(); }
 ALSO(f_7_F2F5, f_7_F307, f_7_F317, f_7_F323)
 
 /* both name tables empty, all colours black */
-ENTRY(f_7_F327, .keeps = Y) {
+void empty_screen(void) {
     black_palette();
     hide_screen();
     scroll_x = scroll_page = scroll_y = 0;
@@ -189,5 +198,6 @@ ENTRY(f_7_F327, .keeps = Y) {
     wr(PPUADDR, 0x20);
     wr(PPUADDR, 0x00);
     for (int i = 0; i < 0x800; i++) wr(PPUDATA, 0);
-    rY = 0;
 }
+
+ENTRY(f_7_F327, .keeps = Y) { empty_screen(); rY = 0; }

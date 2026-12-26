@@ -1,9 +1,10 @@
 """Plays every screen of the map with random buttons, to find code that static analysis cannot.
 
-  python tools/explore.py [--seeds N] [--frames N] [--seed0 N] [--areas 0,8] [--diff]
+  python tools/explore.py [--seeds N] [--frames N] [--seed0 N] [--areas 0,8] [--diff | --verify | --wide N]
 
 Without --diff the interpreter runs and merges what it executes into tests/coverage.txt.
 With --diff recompiled code and interpreter must give the same log in every run.
+With --verify every call of a C function in src/ is compared with the original.
 Needs build/play/stage.state, see the README.
 """
 import argparse
@@ -17,6 +18,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import regress  # noqa: E402
 import rooms  # noqa: E402
 from rom import ROOT  # noqa: E402
 
@@ -57,7 +59,7 @@ def area_of(number):
     return rooms.Area(rooms.Rom(), number)
 
 
-def run(exe, spot, seed, frames, folder, diff, wide):
+def run(exe, spot, seed, frames, folder, diff, wide, verify):
     area, (sx, sy) = spot
     rng = random.Random("%d %d %d %d" % (area, sx, sy, seed))
     base = os.path.join(folder, "%d_%d%d_%d" % (area, sx, sy, seed))
@@ -80,6 +82,10 @@ def run(exe, spot, seed, frames, folder, diff, wide):
         out["err"] = p.stderr if p.returncode else None
         m = re.search(r"rooms: (\d+) frames, (\d+) late, (\d+) of", p.stderr)
         out["wide"] = tuple(map(int, m.groups())) if m else (0, 0, 0)
+    elif verify:
+        p = call(cmd + ["--verify", "--scramble", "--verify-waits", "200"])
+        out["err"] = p.stderr if p.returncode and "\nverify " not in p.stderr else None
+        out["verify"] = p.stderr
     elif diff:
         logs = []
         for mode in ("--original", "--interp"):
@@ -120,6 +126,7 @@ def main():
     ap.add_argument("--areas", default="", help="for example 0,8")
     ap.add_argument("--jobs", type=int, default=max(1, os.cpu_count() - 1))
     ap.add_argument("--diff", action="store_true")
+    ap.add_argument("--verify", action="store_true")
     ap.add_argument("--wide", type=int, help="play in a smooth picture of this width, report slow frames and wrong pictures")
     ap.add_argument("--merge", nargs="*", help="only add these coverage files")
     a = ap.parse_args()
@@ -127,9 +134,9 @@ def main():
         merge({l for p in a.merge for l in open(p).read().splitlines()})
         return
     which = [(n, screen) for n, room in rooms.used_rooms() for screen in room if not a.areas or str(n) in a.areas.split(",")]
-    cov, misses, bad, wide = set(), {}, 0, []
+    cov, misses, bad, wide, total = set(), {}, 0, [], {}
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        jobs = [pool.submit(run, a.exe, r, a.seed0 + s, a.frames, folder, a.diff, a.wide) for r in which for s in range(a.seeds)]
+        jobs = [pool.submit(run, a.exe, r, a.seed0 + s, a.frames, folder, a.diff, a.wide, a.verify) for r in which for s in range(a.seeds)]
         for j in concurrent.futures.as_completed(jobs):
             room, seed, out = j.result()
             if out.get("err"):
@@ -138,12 +145,20 @@ def main():
             if out.get("differs"):
                 print("DIFFERS %s seed %d from frame %s" % (room, seed, out["differs"]))
                 bad += 1
+            if a.verify:
+                wrong = regress.verify_stats(out["verify"], total)
+                bad += bool(wrong)
+                for l in wrong:
+                    print("%s/%d %s" % (room, seed, l))
             if a.wide:
                 wide.append(out["wide"] + (room, seed))
             cov |= out.get("cov", set())
             for m in out.get("misses", ()):
                 misses[m] = misses.get(m, 0) + 1
-    if a.wide:
+    if a.verify:
+        print("%d runs, %d bad" % (len(jobs), bad))
+        regress.print_stats(total)
+    elif a.wide:
         print("%d runs, %d bad: %d frames in rooms, %d late, %d pictures differ" % ((len(jobs), bad) + tuple(sum(w[i] for w in wide) for i in range(3))))
         for i, what in ((1, "late"), (2, "different")):
             print("most %s:" % what, *("%s/%d:%d" % (w[3], w[4], w[i]) for w in sorted(wide, key=lambda w: -w[i])[:12] if w[i]))

@@ -24,7 +24,7 @@ void run_object(void) {
     call_6502(source);
 }
 
-ENTRY(f_7_C8EC, .scratch = {TEMPS}) { run_object(); }
+ENTRY(f_7_C8EC, .scratch = {TEMPS, 0x9B, 0x9C}) { run_object(); }
 
 static void run_objects(void) {
     object_offset = 0;
@@ -41,7 +41,7 @@ static void run_objects(void) {
     self.blink = 0;
 }
 
-ENTRY(f_7_C8B9, .scratch = {TEMPS}) { run_objects(); }
+ENTRY(f_7_C8B9, .scratch = {TEMPS, 0x9B, 0x9C}) { run_objects(); }
 
 /* Which block is each of them in? (The original goes one slot too far.) */
 ENTRY(f_7_C91E) {
@@ -81,10 +81,6 @@ ENTRY(f_7_C507, .keeps = X | Y) { restore_checkpoint(); }
 
 /* ---- colours ---- */
 enum { SHIMMER = 0xC55E, AREA_HEADERS = 0xC93C, COLOURS_ABOVE = 0xC5CC, COLOURS_SIDE = 0xC5D8, BOSS_COLOURS = 0xC5E4 };
-#define BLACK 0x0F
-
-enum { BRIGHTER = 0x80, DARKER = 0x40 };        /* brightness_step */
-
 /* the last three colours glitter */
 ENTRY(f_7_C54F, .keeps = Y) { palette[29] = palette[30] = palette[31] = rd(SHIMMER + (time & 7)); }
 
@@ -114,20 +110,21 @@ ENTRY(f_7_C051, .keeps = X | Y) { memcpy(palette, full_palette, 16); rX = 0xFF; 
 ENTRY(f_7_C0C9, .keeps = X | Y) { for (int i = 0; i < 16; i++) palette[i] = full_palette[i] = BLACK; rX = 0xFF; }
 
 /* tile = how much darker colour X becomes */
-static void darken(u8 i) { if (full_palette[i] != BLACK) palette[i] = full_palette[i] >= tile ? full_palette[i] - tile : BLACK; }
+void darken(u8 i) { if (full_palette[i] != BLACK) palette[i] = full_palette[i] >= tile ? full_palette[i] - tile : BLACK; }
 ENTRY(f_7_CD7D, .keeps = X | Y) { darken(rX); }
 ENTRY(f_7_C0A2, .keeps = X | Y) { for (int i = 1; i <= 3; i++) darken(rX + i); }
 
 /* the picture becomes dark, then the main loop goes on with this */
 void leave_with(u8 what) { next_action = what; brightness_step |= DARKER; }
 ENTRY(f_7_D0C9, .keeps = X | Y) { leave_with(rA); }
-ENTRY(f_7_F099, .keeps = X | Y) { brightness_step |= DARKER; }
+void fade_out(void) { brightness_step |= DARKER; }
+ENTRY(f_7_F099, .keeps = X | Y) { fade_out(); }
 
 /* brightness_step: b7 becoming brighter, b6 darker, one step per frame. The darker,
  * the more is taken off each colour, until it is black. */
 #define DARKEST 8
 
-ENTRY(f_7_C6E3, .scratch = {0x100}) {
+void fade(void) {
     if (!(brightness_step & (BRIGHTER | DARKER)) || queue_size) return;
     int done = brightness_step & BRIGHTER ? --darkness == 0 : darkness > DARKEST;
     if (done) {
@@ -138,6 +135,20 @@ ENTRY(f_7_C6E3, .scratch = {0x100}) {
     u8 less = (darkness << 3) & 0xF0;
     for (int i = 0; i < 32; i++) palette[i] = full_palette[i] >= less ? full_palette[i] - less : BLACK;
 }
+
+ENTRY(f_7_C6E3, .scratch = {0x100}) { fade(); }
+
+/* a new picture is there; it is still black */
+void fade_in(void) {
+    brightness_step = (brightness_step & PAUSED) | BRIGHTER;
+    darkness = DARKEST;
+    black_palette();
+    enable_nmi();
+    wait_frame();
+    show_screen();
+}
+
+ENTRY(f_7_F081, .keeps = Y, .waits = 1) { fade_in(); }
 
 /* ---- pictures ---- */
 enum { BACKGROUNDS = 0xC627, SPRITE_BANKS = 0xC637, BOSS_BACKGROUNDS = 0xC647, EDITOR_SPRITES = 7 };
