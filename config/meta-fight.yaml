@@ -29,7 +29,39 @@ inline_table_routines: []
 inline_table_sizes: {}
 
 # C functions called before the instruction at bank:address, in recompiled and interpreted code.
-hooks: {}
+hooks:
+  "7:F541": hook_sprites_copied        # the sprites of an object go from $0600 to the list
+  "7:C722": hook_gauge                 # ...those drawn from here on are the energy gauge
+  "7:F52F": hook_frame                 # end of an interrupt for which the game was ready
+  "7:DBD6": hook_room_entered          # a room is drawn as a whole
+  "7:C8CF": hook_object_begins         # one object is moved and drawn
+  "7:C8D2": hook_object_ends
+  "7:D1B2": hook_ring_index            # index of an object's block at $0500
+  "7:CDA2": hook_block_changes         # a block is shot away
+  "7:CDBB": hook_block_changes
+  "7:F133": hook_tiles_drawn           # ...what it looks like now
+  "7:D91D": hook_row_kind              # a row of the map is drawn: attribute of a block
+  "7:D929": hook_row_tile              # ...tile
+  "7:D9D8": hook_row_kind              # the same for a column
+  "7:D9E4": hook_row_tile
+  "7:F7F9": hook_visible               # where on the screen is the object?
+  "7:F82B": hook_visible_high
+  "7:F837": hook_visible_edge
+  "7:D683": hook_shot_placed           # the player and shots note their places
+  "7:D5D2": hook_hit_shot              # does a shot hit this object?
+  "7:D622": hook_hit_player            # does it touch the player?
+  "6:9FE3": hook_aim                   # an enemy aims at the player
+  "3:A7B8": hook_aim
+  "3:B393": hook_aim
+  "7:EE74": hook_distance              # distance to the player in pixels
+  "7:EEA6": hook_distance_2            # ...in 2 pixels
+  "7:CA2B": hook_create_column         # is an enemy of the area's list near enough?
+  "7:CA3B": hook_create_row
+  "7:CA55": hook_create                # it is created
+  "7:CA70": hook_none_left             # ...or not: there is no object left
+  "7:CA79": hook_none_left_mark
+  "6:8148": hook_keep_waiting          # an enemy outside the picture: does it go on waiting?
+  "3:81BE": hook_keep_waiting
 
 names:
   "7:FFF4": reset

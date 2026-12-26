@@ -165,7 +165,7 @@ def main():
             status.append("original: " + ("match" if not d else "MISMATCH " + d))
             failed += bool(d)
         elif args.update:
-            with open(log) as src, open(golden, "w") as dst:
+            with open(log) as src, open(golden, "w", newline="\n") as dst:
                 dst.write(src.read())
             status.append("golden: updated")
         elif os.path.exists(golden):

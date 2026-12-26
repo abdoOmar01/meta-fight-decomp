@@ -8,6 +8,7 @@ Needs build/play/stage.state, see the README.
 """
 import argparse
 import concurrent.futures
+import functools
 import os
 import random
 import re
@@ -36,12 +37,31 @@ def buttons(rng, frames, top):
     return "\n".join(lines) + "\n"
 
 
+LIMIT = 30              # seconds for one run; longer = the game hangs
+
+
+def call(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=LIMIT)
+    except subprocess.TimeoutExpired as e:
+        return subprocess.CompletedProcess(cmd, 1, "", "HANGS after %d s: %s" % (LIMIT, " ".join(cmd)))
+
+
+@functools.lru_cache(None)
+def spots(area, sx, sy):
+    return rooms.standing(area_of(area), sx, sy) or [(sx * 16 + 10, sy * 16 + 10)]
+
+
+@functools.lru_cache(None)
+def area_of(number):
+    return rooms.Area(rooms.Rom(), number)
+
+
 def run(exe, spot, seed, frames, folder, diff, wide):
     area, (sx, sy) = spot
     rng = random.Random("%d %d %d %d" % (area, sx, sy, seed))
     base = os.path.join(folder, "%d_%d%d_%d" % (area, sx, sy, seed))
-    a = rooms.Area(rooms.Rom(), area)
-    x, y = rng.choice(rooms.standing(a, sx, sy) or [(sx * 16 + 10, sy * 16 + 10)])
+    x, y = rng.choice(spots(area, sx, sy))
     with open(base + ".txt", "w") as f:
         f.write(buttons(rng, frames, area < 8))
     cmd = [exe, "--headless", "--load", os.path.join(ROOT, "build", "play", "stage.state"), "--frames", str(START + SETTLED + frames),
@@ -56,14 +76,14 @@ def run(exe, spot, seed, frames, folder, diff, wide):
         cmd += ["--poke", "B7=5" + at, "--poke", "15=40" + at]      # the boss of the area
     out = {}
     if wide:
-        p = subprocess.run(cmd + ["--smooth", "--wide-check", "--width", str(wide)], capture_output=True, text=True)
+        p = call(cmd + ["--smooth", "--wide-check", "--width", str(wide)])
         out["err"] = p.stderr if p.returncode else None
         m = re.search(r"rooms: (\d+) frames, (\d+) late, (\d+) of", p.stderr)
         out["wide"] = tuple(map(int, m.groups())) if m else (0, 0, 0)
     elif diff:
         logs = []
         for mode in ("--original", "--interp"):
-            p = subprocess.run(cmd + [mode, "--ramlog", base + mode + ".log"], capture_output=True, text=True)
+            p = call(cmd + [mode, "--ramlog", base + mode + ".log"])
             logs.append(open(base + mode + ".log").read())
             os.remove(base + mode + ".log")
             out["err"] = p.stderr if p.returncode else out.get("err")
@@ -73,7 +93,7 @@ def run(exe, spot, seed, frames, folder, diff, wide):
             a, b = (l.splitlines() for l in logs)
             out["differs"] = next((x.split()[0] for x, y in zip(a, b) if x != y), "length")
     else:
-        p = subprocess.run(cmd + ["--interp", "--coverage", base + ".cov"], capture_output=True, text=True)
+        p = call(cmd + ["--interp", "--coverage", base + ".cov"])
         out["err"] = p.stderr if p.returncode else None
         if os.path.exists(base + ".cov"):
             out["cov"] = set(open(base + ".cov").read().splitlines())

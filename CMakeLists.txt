@@ -38,15 +38,37 @@ add_custom_command(
   COMMENT "Packing the game's data"
   VERBATIM)
 
+# scenery behind the walls of the rooms
+add_custom_command(
+  OUTPUT ${GEN}/scenery.c
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/scenery.py ${GEN}/scenery.c
+  DEPENDS ${CMAKE_SOURCE_DIR}/tools/scenery.py ${CMAKE_SOURCE_DIR}/tools/rooms.py ${ROM}
+  VERBATIM)
+
 add_executable(meta-fight
   runtime/main.c runtime/cpu.c runtime/ppu.c runtime/apu.c runtime/state.c runtime/mmc1.c runtime/wide.c runtime/grow.c runtime/settings.c runtime/decomp.c
   ${OVERRIDE_SOURCES}
-  ${GEN_SOURCES} ${ROM_DATA})
+  ${GEN_SOURCES} ${ROM_DATA} ${GEN}/scenery.c)
 
 target_include_directories(meta-fight PRIVATE runtime ${GEN} ${SDL2_INCLUDE_DIRS})
 target_compile_options(meta-fight PRIVATE "$<$<COMPILE_LANGUAGE:C>:-Wall;-Wno-unused-label;-Wno-unused-parameter>")
 # generated code has very large functions; -O1 keeps compile time sane
 set_source_files_properties(${GEN_SOURCES} ${ROM_DATA} PROPERTIES COMPILE_OPTIONS "-O1")
+
+# the tank as the icon
+if(WIN32)
+  enable_language(RC)
+  set(ICON "${CMAKE_BINARY_DIR}/meta-fight.ico")
+  add_custom_command(
+    OUTPUT ${ICON}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/icon.py ${ICON} ${ROM}
+    DEPENDS ${CMAKE_SOURCE_DIR}/tools/icon.py ${CMAKE_SOURCE_DIR}/tools/rom.py ${CMAKE_SOURCE_DIR}/runtime/ppu.c ${ROM}
+    COMMENT "Drawing the icon"
+    VERBATIM)
+  target_sources(meta-fight PRIVATE runtime/meta-fight.rc)
+  target_include_directories(meta-fight PRIVATE ${CMAKE_BINARY_DIR})
+  set_source_files_properties(runtime/meta-fight.rc PROPERTIES OBJECT_DEPENDS ${ICON})
+endif()
 
 option(STATIC_SDL "Link SDL2 statically" ON)
 if(STATIC_SDL)
